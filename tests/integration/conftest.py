@@ -12,7 +12,7 @@ from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.const import CONF_ADDRESS, CONF_NAME, CONF_PIN, Platform
 from homeassistant.core import HomeAssistant
 
-from custom_components.besen.const import DOMAIN, PLATFORMS
+from custom_components.besen_local.const import DOMAIN, PLATFORMS
 
 from . import publish_besen_state
 from .bluetooth import generate_advertisement_data, generate_ble_device
@@ -153,7 +153,7 @@ def mock_discovered_service_info(enable_bluetooth: None) -> Generator[Mock]:
     """Mock discovered Bluetooth devices."""
 
     with patch(
-        "custom_components.besen.config_flow.async_discovered_service_info",
+        "custom_components.besen_local.config_flow.async_discovered_service_info",
         return_value=[FAKE_SERVICE_INFO],
     ) as mock_discovered_service_info:
         yield mock_discovered_service_info
@@ -164,9 +164,11 @@ def mock_besen_client() -> Generator[Mock]:
     """Patch the integration Besen client."""
 
     with (
-        patch("custom_components.besen.BesenClient", autospec=True) as mock_client,
         patch(
-            "custom_components.besen.config_flow.BesenClient",
+            "custom_components.besen_local.BesenClient", autospec=True
+        ) as mock_client,
+        patch(
+            "custom_components.besen_local.config_flow.BesenClient",
             new=mock_client,
         ),
     ):
@@ -213,7 +215,7 @@ def mock_setup_entry() -> Generator[AsyncMock]:
     """Patch integration setup after a config flow creates an entry."""
 
     with patch(
-        "custom_components.besen.async_setup_entry",
+        "custom_components.besen_local.async_setup_entry",
         return_value=True,
     ) as mock_setup_entry:
         yield mock_setup_entry
@@ -228,7 +230,7 @@ async def setup_integration(
 
     entry.add_to_hass(hass)
     with patch(
-        "custom_components.besen.PLATFORMS",
+        "custom_components.besen_local.PLATFORMS",
         platforms if platforms is not None else PLATFORMS,
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)

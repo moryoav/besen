@@ -1,10 +1,16 @@
 # LAN setup
 
-The HACS integration can use local UDP messages for the same entities and controls as Bluetooth. The charger must already be connected to Wi-Fi. This release does not provision a Wi-Fi network or store its name and password.
+The custom integration can use local UDP messages for the same entities and controls as Bluetooth.
+
+## Connect the charger to Wi-Fi
+
+Select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a saved Bluetooth address. Enter your 2.4 GHz network name and password. Home Assistant sends them over Bluetooth and verifies authenticated LAN status and a heartbeat before saving the connection choice. It does not store the network name or password in the entry.
+
+Clear **Use LAN after setup** to continue controlling the charger over Bluetooth. If verification fails, Home Assistant keeps the saved connection settings. The charger may already have applied the new Wi-Fi credentials. Check that it joined the network and can reach Home Assistant over UDP before retrying.
 
 ## Add a charger
 
-Open **Settings** > **Devices & services** > **Add integration** > **Besen**. Enter the charger's IP address or hostname and its 6-digit PIN. Leave the Bluetooth device field empty when setting up LAN. The PIN is the one configured on the charger and used for Bluetooth access.
+Open **Settings** > **Devices & services** > **Add integration** > **Besen Local**. Enter the charger's IP address or hostname and its 6-digit PIN. Leave the Bluetooth device field empty when setting up LAN. The PIN is the one configured on the charger and used for Bluetooth access.
 
 Home Assistant verifies login, current status and a heartbeat before adding the entry. The charger serial identifies it across IP address changes. A second entry for the same serial is rejected.
 
@@ -29,8 +35,12 @@ The charger protocol does not encrypt its UDP messages. Use a trusted local netw
 
 ## Connection failures
 
-During a LAN outage, entities become unavailable and LAN reconnects automatically. This release keeps the selected transport; use Reconfigure to switch to Bluetooth manually. Charging commands are never replayed automatically after a disconnect.
+During a LAN outage, Besen gives LAN time to reconnect first. If the charger has a saved Bluetooth address and is reachable through a local adapter or proxy, Besen releases LAN and switches to Bluetooth. It reconnects to LAN when it can verify fresh charger data there again. Entries added directly over LAN keep retrying LAN.
 
-A network timeout does not request a new PIN. If the charger explicitly rejects its saved PIN, follow Home Assistant's reauthentication prompt and enter the current PIN. The replacement is checked over the selected transport before the existing entry is updated.
+Entities can briefly become unavailable during the switch. Their identities and settings stay the same. Send a new command after the charger is reachable if a previous command failed.
+
+The **Active connection** diagnostic sensor shows **Wi-Fi**, **Bluetooth**, or **Disconnected** on the device page. It stays readable while the entry is loaded, including when the charger's other entities are unavailable.
+
+A network timeout does not request a new PIN. If the charger rejects its saved PIN, follow Home Assistant's reauthentication prompt and enter the current PIN. Home Assistant checks the new PIN over the selected transport first. If LAN is unavailable, it can verify the PIN over Bluetooth when the charger has a saved Bluetooth address.
 
 If setup cannot be verified, check the charger address, Wi-Fi association, PIN and UDP routing. Confirm that no phone app or other client is holding the charger connection. The previous saved connection is kept when a reconfiguration check fails.

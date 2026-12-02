@@ -13,9 +13,9 @@ from scripts import check_core_alignment
 def alignment_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Create a small baseline with one pending diagnostics addition."""
 
-    integration = tmp_path / "custom_components/besen"
+    integration = tmp_path / "custom_components/besen_local"
     integration.mkdir(parents=True)
-    original = 'DOMAIN = "besen"\n'
+    original = 'DOMAIN = "besen_local"\n'
     addition = '"""Diagnostics."""\n'
     (integration / "const.py").write_text(original, encoding="utf-8")
     (integration / "diagnostics.py").write_text(addition, encoding="utf-8")
@@ -53,7 +53,7 @@ def test_unrecorded_change(
 ) -> None:
     """Test additions do not allow unrelated or unchecked file changes."""
 
-    (alignment_project / "custom_components/besen" / filename).write_text(
+    (alignment_project / "custom_components/besen_local" / filename).write_text(
         '"""Changed."""\n', encoding="utf-8"
     )
     with pytest.raises(SystemExit, match=message):

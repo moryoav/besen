@@ -8,10 +8,57 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02 (Besen Local)
+
 ### Added
 
-- Add an enabled-by-default Last session stop reason sensor with readable states, the reported starter and stopper, session ID, raw reason code and start/end times. Expose the current session's reported starter and ID on Session start.
-- Include the last observed session in diagnostics while redacting all session and participant identifiers. Require the companion `besen` 0.7.0 library; publication and the dependency release are pending review.
+- Added a Last session stop reason sensor with the reported starter, stopper, session ID, raw reason code and start/end times. Kept the last observed stop reason across automatic Bluetooth fallback and LAN recovery.
+- Added the reported session ID and starter as attributes of Session start.
+- Required the companion besen 0.7.0 library and redacted session and participant identifiers from diagnostic downloads.
+
+### Validation
+
+- Covered session reports, repeated records, transport handovers and diagnostic redaction with automated tests. Physical charging-session validation remains pending.
+
+## [1.0.0] - 2026-12-02 (Besen Local)
+
+### Changed
+
+- Renamed the custom integration to Besen Local and changed its Home Assistant domain to `besen_local`.
+- Required Home Assistant 2026.11.0 or later and `besen` 0.6.1 or later.
+- Added the EV charging category and switched to standard Hassfest validation.
+
+### Upgrading
+
+Follow the [Besen Local migration guide](https://github.com/moryoav/besen/blob/main/docs/migration.md) to replace the previous custom package and set up the charger under the new domain.
+
+## [0.7.1] - 2026-12-02 (custom integration)
+
+### Added
+
+- Added automatic Bluetooth fallback for LAN entries with a saved Bluetooth address. Return to LAN when communication recovers and keep one active session per charger.
+- Added an Active connection diagnostic sensor that reports Wi-Fi, Bluetooth, or Disconnected.
+
+## [0.7.0] - 2026-12-02 (custom integration)
+
+### Added
+
+- Added Wi-Fi provisioning during Bluetooth setup and through Reconfigure. Verify live LAN status and identity before saving the connection choice. Keep network credentials out of the entry.
+
+## [0.6.2] - 2026-11-05 (HACS integration)
+
+### Fixed
+
+- Fixed startup on Home Assistant 2026.11 by importing `StateType` from `homeassistant.helpers.typing`. The previous import prevented the integration from loading and left Besen entities unavailable.
+
+### Updating
+
+Update through HACS and restart Home Assistant. Keep the existing Besen entry and connection settings.
+
+### Validation
+
+- Passed 235 tests and 93 snapshots on Home Assistant 2026.9.2, plus Ruff, mypy, compilation and Core alignment. Verified that the fixed sensor platform imports successfully on Home Assistant 2026.11.0, where the previous import fails.
+- Physical charger startup validation remains pending.
 
 ## [0.6.1] - 2026-10-22 (HACS integration)
 

@@ -1,7 +1,7 @@
 # Scheduled and time-limited charging
 
 The custom integration adds one action, **Start charging**
-(`besen.start_charging`). It starts a charging session at a later time, for a
+(`besen_local.start_charging`). It starts a charging session at a later time, for a
 limited time, or both. The **Charge** switch keeps starting a session now, with
 no time limit.
 
@@ -15,7 +15,7 @@ The action targets the charger's **Charge** switch.
 | `duration` | Duration | How long the charger charges before it ends the session, in whole minutes, from 1 minute to 65534 minutes. Without it, there is no time limit. |
 
 ```yaml
-action: besen.start_charging
+action: besen_local.start_charging
 target:
   entity_id: switch.garage_charge
 data:

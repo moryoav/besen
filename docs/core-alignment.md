@@ -1,14 +1,16 @@
 # Home Assistant Core alignment
 
+The checksum inventory records which files Besen Local inherited from Home Assistant Core and why others have changed. The release history below describes the earlier Besen custom package. See the [current README](../README.md) for setup and supported features.
+
 ## Baseline
 
-HACS 0.6.1 records Home Assistant Core commit `51489b4f27af336736036bb3d6393cdf08b658e0`, merged in [PR #187382](https://github.com/home-assistant/core/pull/187382), as its baseline. It includes the published `besen` 0.6.1 dependency, scheduled charging, diagnostics and session sensors. LAN runtime and verified transport reconfiguration are documented development differences for this HACS release. `core-baseline.json` pins every accepted file and each difference by checksum.
+HACS 0.6.2 records Home Assistant Core commit `51489b4f27af336736036bb3d6393cdf08b658e0`, merged in [PR #187382](https://github.com/home-assistant/core/pull/187382), as its baseline. It includes the published `besen` 0.6.1 dependency, scheduled charging, diagnostics and session sensors. LAN runtime and verified transport reconfiguration are documented development differences for this HACS release. `core-baseline.json` pins every accepted file and each difference by checksum.
 
 I backported the connection and identity fixes reviewed in [Core PR #187911](https://github.com/home-assistant/core/pull/187911) into HACS 0.6.1. These changes protect overlapping configuration flows, cancellation and cleanup, preserve charger identity during PIN recovery, and reject duplicate chargers at startup. The LAN changes remain documented development differences until the Core PR is merged.
 
 ## Alignment inventory
 
-LAN changes in 0.6.0 cover transport setup, configuration forms, shared listener lifecycle, serial identity and host redaction. They do not include Wi-Fi credential provisioning, automatic Bluetooth fallback or an Active connection sensor. The stable-version `StateType` import and manifest metadata are also recorded explicitly in the inventory. See [LAN setup](lan.md).
+LAN changes in 0.6.0 cover transport setup, configuration forms, shared listener lifecycle, serial identity and host redaction. They do not include Wi-Fi credential provisioning, automatic Bluetooth fallback or an Active connection sensor. Manifest metadata is also recorded explicitly in the inventory. HACS 0.6.2 restores the Core baseline's `StateType` import from `homeassistant.helpers.typing` for Home Assistant 2026.11 compatibility, so `sensor.py` no longer needs an override. See [LAN setup](lan.md).
 
 | Area | Previous HACS 0.4.2 | Core baseline and alignment |
 | --- | --- | --- |
@@ -41,13 +43,9 @@ LAN changes in 0.6.0 cover transport setup, configuration forms, shared listener
 
 ## Upgrade notes
 
-The session metadata feature pending review requires the companion `besen`
-0.7.0 API. It adds Last session stop reason and session identity attributes,
-redacts participant/session identifiers from diagnostics, and records the
-sensor, diagnostics, icon and translation changes as explicit development
-overrides. The original Core baseline hashes remain intact. The integration PR
-is a draft until the library is reviewed and released; its tests use the
-specific companion library commit. No charging command behavior changes.
+Besen Local 1.1.0 requires `besen` 0.7.0 or later. Development overrides
+cover the stop-reason sensor and its translations and icon, diagnostic
+redaction, and preserving the last observed record across transport changes.
 
 Status sensor states and temperature options now use Core's stable lowercase IDs. Automations comparing raw values such as `Start`, `Connected Locked`, or `Fahrenheit` must use the corresponding Core IDs (`start`, `connected_locked`, `fahrenheit`). Existing entity IDs are retained where possible; new installations use Core names and defaults.
 

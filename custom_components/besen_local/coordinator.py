@@ -22,6 +22,7 @@ from homeassistant.helpers.singleton import singleton
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from .connection import BesenConnection, Connection
 from .const import CONF_SERIAL, DOMAIN
 from .lan import async_release_udp_hub
 
@@ -163,7 +164,7 @@ class BesenCoordinator(DataUpdateCoordinator[BesenData]):
         self,
         hass: HomeAssistant,
         config_entry: BesenConfigEntry,
-        client: BesenClient,
+        client: BesenClient | BesenConnection,
         *,
         uses_lan: bool = False,
     ) -> None:
@@ -182,6 +183,15 @@ class BesenCoordinator(DataUpdateCoordinator[BesenData]):
         self._connection_state = async_get_connection_state(hass, config_entry.entry_id)
         self._uses_lan = uses_lan
 
+    @property
+    def active_connection(self) -> Connection:
+        """Return the current authenticated transport of this charger."""
+        if isinstance(self.client, BesenConnection):
+            return self.client.active_connection
+        if not self.data.available or not self.data.authenticated:
+            return "disconnected"
+        return "wifi" if self._uses_lan else "bluetooth"
+
     async def async_start(self) -> None:
         """Start listening to charger updates."""
 
@@ -192,7 +202,7 @@ class BesenCoordinator(DataUpdateCoordinator[BesenData]):
             try:
                 await self.client.async_start()
                 self._async_validate_identity()
-            except Exception:
+            except Exception, asyncio.CancelledError:
                 if self._remove_listener is not None:
                     self._remove_listener()
                     self._remove_listener = None

@@ -2,14 +2,18 @@
 
 import asyncio
 from dataclasses import dataclass, field
+import logging
 from typing import cast
 
+from besen.exceptions import CannotConnect
 from besen.udp import BesenUdpHub
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 
 from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -33,11 +37,18 @@ def _async_listener(hass: HomeAssistant) -> _UdpListener:
     return cast(_UdpListener, hass.data[key])
 
 
-async def async_acquire_udp_hub(hass: HomeAssistant) -> BesenUdpHub:
+async def async_acquire_udp_hub(
+    hass: HomeAssistant, *, allow_unbound: bool = False
+) -> BesenUdpHub:
     """Acquire one use of the shared socket, including during setup."""
     listener = _async_listener(hass)
     async with listener.lock:
-        await listener.hub.async_start()
+        try:
+            await listener.hub.async_start()
+        except CannotConnect as err:
+            if not allow_unbound:
+                raise
+            _LOGGER.warning("Could not bind the Besen LAN listener: %s", err)
         listener.users += 1
     return listener.hub
 

@@ -41,23 +41,18 @@ reason**, with the original code in `stop_reason_code`.
 
 The starter and stopper are the identities reported by the firmware. For
 example, `Key` is the button identity and `evseMQTT` is the Python client's
-identity. Another value may identify a phone or card. A reported identity does
-not establish a person's name or prove a physical button press; the stop-reason
-code provides the firmware's explanation. These identifiers are visible locally
-in entity attributes and redacted from diagnostic downloads.
+identity. Another value may identify a phone or card. The stop-reason code provides the firmware's explanation. These identifiers
+appear in entity attributes and are redacted from diagnostic downloads.
 
-The last reason is unknown until a `0x0009` end record arrives. A new client
-after a reload or restart begins with no last record. The same client retains
-its last observed record during a reconnect, with entities unavailable while
-disconnected. Stops missed while disconnected and the charger's historical
-replay are not recovered. Cached data is the last observed end, not a claim
-that no newer session ended elsewhere.
+The last reason starts unknown after setup, reload or restart and updates when
+a `0x0009` end record arrives. A reconnect or automatic transport handover
+keeps the last observed record. The sensor is unavailable while the charger
+is disconnected. The sensor shows reports observed during this run.
 
 Two sessions can have the same reason and ID. The record times distinguish
 them. For an automation that needs every observed end, trigger on the sensor's
-`ended_at` attribute changing, rather than only a change of its reason state.
-Times use the existing library timestamp interpretation; phone-app clock
-adjustments can affect how firmware times compare with local wall time.
+`ended_at` attribute changing. Phone-app clock adjustments can affect how
+firmware times compare with local wall time.
 
 ## Protocol and validation
 

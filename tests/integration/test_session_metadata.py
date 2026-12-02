@@ -13,8 +13,8 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.besen.diagnostics import async_get_config_entry_diagnostics
-from custom_components.besen.sensor import SESSION_STOP_REASONS
+from custom_components.besen_local.diagnostics import async_get_config_entry_diagnostics
+from custom_components.besen_local.sensor import SESSION_STOP_REASONS
 
 from . import publish_besen_state
 from .conftest import charger_state, setup_integration
