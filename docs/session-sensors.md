@@ -49,10 +49,10 @@ a `0x0009` end record arrives. A reconnect or automatic transport handover
 keeps the last observed record. The sensor is unavailable while the charger
 is disconnected. The sensor shows reports observed during this run.
 
-Two sessions can have the same reason and ID. The record times distinguish
-them. For an automation that needs every observed end, trigger on the sensor's
-`ended_at` attribute changing. Phone-app clock adjustments can affect how
-firmware times compare with local wall time.
+Two sessions can have the same reason and ID. Use the sensor's `ended_at`
+attribute to trigger an automation when the reported end time changes. Some
+reports omit the end time. Phone-app clock adjustments can affect how firmware
+times compare with local wall time.
 
 ## Protocol and validation
 
