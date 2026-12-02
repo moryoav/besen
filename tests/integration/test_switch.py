@@ -25,7 +25,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import async_update_entity
 
-from custom_components.besen.const import DOMAIN
+from custom_components.besen_local.const import DOMAIN
 
 from . import publish_besen_state
 from .conftest import charger_state, setup_integration

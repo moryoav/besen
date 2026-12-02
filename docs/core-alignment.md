@@ -1,5 +1,7 @@
 # Home Assistant Core alignment
 
+The checksum inventory records which files Besen Local inherited from Home Assistant Core and why others have changed. The release history below describes the earlier Besen custom package. See the [current README](../README.md) for setup and supported features.
+
 ## Baseline
 
 HACS 0.6.2 records Home Assistant Core commit `51489b4f27af336736036bb3d6393cdf08b658e0`, merged in [PR #187382](https://github.com/home-assistant/core/pull/187382), as its baseline. It includes the published `besen` 0.6.1 dependency, scheduled charging, diagnostics and session sensors. LAN runtime and verified transport reconfiguration are documented development differences for this HACS release. `core-baseline.json` pins every accepted file and each difference by checksum.

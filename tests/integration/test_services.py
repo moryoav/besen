@@ -12,8 +12,8 @@ from homeassistant.const import ATTR_ENTITY_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from custom_components.besen.const import DOMAIN
-from custom_components.besen.services import BesenService, BesenServiceArgument
+from custom_components.besen_local.const import DOMAIN
+from custom_components.besen_local.services import BesenService, BesenServiceArgument
 
 from .conftest import setup_integration
 

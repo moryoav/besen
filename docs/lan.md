@@ -10,7 +10,7 @@ Clear **Use LAN after setup** to continue controlling the charger over Bluetooth
 
 ## Add a charger
 
-Open **Settings** > **Devices & services** > **Add integration** > **Besen**. Enter the charger's IP address or hostname and its 6-digit PIN. Leave the Bluetooth device field empty when setting up LAN. The PIN is the one configured on the charger and used for Bluetooth access.
+Open **Settings** > **Devices & services** > **Add integration** > **Besen Local**. Enter the charger's IP address or hostname and its 6-digit PIN. Leave the Bluetooth device field empty when setting up LAN. The PIN is the one configured on the charger and used for Bluetooth access.
 
 Home Assistant verifies login, current status and a heartbeat before adding the entry. The charger serial identifies it across IP address changes. A second entry for the same serial is rejected.
 

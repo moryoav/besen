@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import config_validation as cv
 
-from custom_components.besen.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
+from custom_components.besen_local.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
 
 from .bluetooth import generate_advertisement_data, generate_ble_device
 from .conftest import (

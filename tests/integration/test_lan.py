@@ -37,11 +37,14 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from custom_components.besen.config_flow import CONF_SSID, BesenConfigFlow
-from custom_components.besen.connection import BesenConnection
-from custom_components.besen.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
-from custom_components.besen.diagnostics import async_get_config_entry_diagnostics
-from custom_components.besen.lan import async_acquire_udp_hub, async_release_udp_hub
+from custom_components.besen_local.config_flow import CONF_SSID, BesenConfigFlow
+from custom_components.besen_local.connection import BesenConnection
+from custom_components.besen_local.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
+from custom_components.besen_local.diagnostics import async_get_config_entry_diagnostics
+from custom_components.besen_local.lan import (
+    async_acquire_udp_hub,
+    async_release_udp_hub,
+)
 
 from . import publish_besen_state
 from .conftest import (
@@ -63,7 +66,7 @@ def hub() -> Generator[Mock]:
     hub = Mock(
         async_start=AsyncMock(), async_stop=AsyncMock(), discovered={}, last_seen={}
     )
-    with patch("custom_components.besen.lan.BesenUdpHub", return_value=hub):
+    with patch("custom_components.besen_local.lan.BesenUdpHub", return_value=hub):
         yield hub
 
 
@@ -83,9 +86,9 @@ def udp_client(hub: Mock) -> Generator[Mock]:
     client.async_wait_for_status = AsyncMock()
     client.async_wait_for_heartbeat = AsyncMock()
     with (
-        patch("custom_components.besen.BesenUdpClient", return_value=client),
+        patch("custom_components.besen_local.BesenUdpClient", return_value=client),
         patch(
-            "custom_components.besen.config_flow.BesenUdpClient",
+            "custom_components.besen_local.config_flow.BesenUdpClient",
             return_value=client,
         ),
     ):
@@ -158,7 +161,7 @@ async def test_wifi_from_bluetooth_setup(
         result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
     )
     assert result["step_id"] == "wifi"
-    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+    with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -214,7 +217,7 @@ async def test_failed_wifi_reconfigure_preserves_entry(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "wifi"}
     )
-    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+    with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -281,7 +284,7 @@ async def test_wifi_rediscovers_charger_after_old_endpoint_times_out(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
     )
-    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+    with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_SSID: "New network", CONF_PASSWORD: "test-password"},
@@ -338,7 +341,7 @@ async def test_wifi_retains_lan_on_network_without_discovery(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "wifi"}
     )
-    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+    with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {CONF_SSID: "Test network", CONF_PASSWORD: "changed-password"},
@@ -1398,10 +1401,10 @@ async def test_loaded_lan_reauth_survives_old_connection_restore_failure(
     current.async_start.side_effect = restore_error
     with (
         patch(
-            "custom_components.besen.config_flow.BesenUdpClient",
+            "custom_components.besen_local.config_flow.BesenUdpClient",
             return_value=candidate,
         ),
-        patch("custom_components.besen.BesenUdpClient", return_value=candidate),
+        patch("custom_components.besen_local.BesenUdpClient", return_value=candidate),
     ):
         result = await mock_config_entry.start_reauth_flow(hass)
         result = await hass.config_entries.flow.async_configure(
@@ -1514,7 +1517,7 @@ async def test_cancelled_reauth_reloads_only_after_restoration_finishes(
     udp_client.async_start.side_effect = InvalidAuth("old PIN rejected")
     with (
         patch(
-            "custom_components.besen.config_flow.BesenUdpClient",
+            "custom_components.besen_local.config_flow.BesenUdpClient",
             return_value=candidate,
         ),
         patch.object(
@@ -1560,7 +1563,7 @@ async def test_deferred_recovery_does_not_reload_an_unloaded_entry(
     udp_client.async_start.side_effect = InvalidAuth("old PIN rejected")
     with (
         patch(
-            "custom_components.besen.config_flow.BesenUdpClient",
+            "custom_components.besen_local.config_flow.BesenUdpClient",
             return_value=candidate,
         ),
         patch.object(hass.config_entries, "async_reload", new=AsyncMock()) as reload,
@@ -1707,7 +1710,7 @@ def validation_clients(udp_client: Mock) -> Generator[tuple[Mock, Mock]]:
         client.async_wait_for_status = AsyncMock()
         client.async_wait_for_heartbeat = AsyncMock()
     with patch(
-        "custom_components.besen.config_flow.BesenUdpClient",
+        "custom_components.besen_local.config_flow.BesenUdpClient",
         side_effect=(first, second),
     ):
         yield first, second
@@ -1998,7 +2001,7 @@ async def test_loaded_bluetooth_reauth_uses_the_validation_transaction(
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     with patch(
-        "custom_components.besen.config_flow.BesenClient", return_value=candidate
+        "custom_components.besen_local.config_flow.BesenClient", return_value=candidate
     ):
         result = await mock_config_entry.start_reauth_flow(hass)
         result = await hass.config_entries.flow.async_configure(
@@ -2320,7 +2323,7 @@ async def test_failed_progress_task_never_creates_an_entry(
 ) -> None:
     """Return to the form when the background task cannot produce a valid result."""
     with patch(
-        "custom_components.besen.config_flow.BesenConfigFlow._test_connection",
+        "custom_components.besen_local.config_flow.BesenConfigFlow._test_connection",
         side_effect=failure,
     ):
         result = await hass.config_entries.flow.async_init(
@@ -2559,7 +2562,7 @@ async def test_replacement_reauth_survives_deferred_recovery(
             item["flow_id"]
             for item in mock_config_entry.async_get_active_flows(hass, {SOURCE_REAUTH})
         }
-        with patch("custom_components.besen.BesenUdpClient", return_value=second):
+        with patch("custom_components.besen_local.BesenUdpClient", return_value=second):
             result = await hass.config_entries.flow.async_configure(
                 result["flow_id"], {CONF_PIN: "654321"}
             )

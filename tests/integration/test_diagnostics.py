@@ -14,7 +14,7 @@ from syrupy.assertion import SnapshotAssertion
 from homeassistant.const import CONF_PIN
 from homeassistant.core import HomeAssistant
 
-from custom_components.besen.diagnostics import async_get_config_entry_diagnostics
+from custom_components.besen_local.diagnostics import async_get_config_entry_diagnostics
 
 from . import publish_besen_state
 from .conftest import (

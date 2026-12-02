@@ -28,7 +28,7 @@ jobs:
 
           tag = os.environ["RELEASE_TAG"]
           version = tag.removeprefix("v")
-          manifest = json.loads(Path("custom_components/besen/manifest.json").read_text())
+          manifest = json.loads(Path("custom_components/besen_local/manifest.json").read_text())
           if tag.startswith("v") and version != manifest["version"]:
               raise SystemExit("Release tag must match the HACS manifest version")
           PY

@@ -34,7 +34,7 @@ def canonical(
 def main() -> None:
     """Fail on unrecorded divergence, retaining the accepted Core checksums."""
     baseline = json.loads((ROOT / "core-baseline.json").read_text(encoding="utf-8"))
-    integration = ROOT / "custom_components/besen"
+    integration = ROOT / "custom_components/besen_local"
     overrides = baseline.get("development_overrides", {})
     additions = baseline.get("development_additions", {})
     if unknown := overrides.keys() - baseline["files"].keys():

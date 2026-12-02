@@ -24,7 +24,7 @@ async def test_legacy_manual_entry_upgrade(
 ) -> None:
     """Keep the device and charging-current entity when upgrading and reloading."""
     entry = MockConfigEntry(
-        domain="besen",
+        domain="besen_local",
         title="Garage",
         unique_id=FIXTURE_ADDRESS,
         data={CONF_ADDRESS: FIXTURE_ADDRESS, CONF_PIN: FIXTURE_PIN},
@@ -33,12 +33,12 @@ async def test_legacy_manual_entry_upgrade(
     entry.add_to_hass(hass)
     device = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
-        identifiers={("besen", FIXTURE_ADDRESS)},
+        identifiers={("besen_local", FIXTURE_ADDRESS)},
         connections={(dr.CONNECTION_BLUETOOTH, FIXTURE_ADDRESS)},
     )
     old_entity = entity_registry.async_get_or_create(
         "number",
-        "besen",
+        "besen_local",
         f"{FIXTURE_ADDRESS}_charge_amps",
         config_entry=entry,
         device_id=device.id,
@@ -47,7 +47,7 @@ async def test_legacy_manual_entry_upgrade(
     entity_registry.async_update_entity(old_entity.entity_id, name="My current limit")
     ir.async_create_issue(
         hass,
-        "besen",
+        "besen_local",
         f"{entry.entry_id}_no_connectable_path",
         is_fixable=False,
         severity=ir.IssueSeverity.ERROR,
@@ -68,7 +68,7 @@ async def test_legacy_manual_entry_upgrade(
     assert state.state == "16"
     assert (
         ir.async_get(hass).async_get_issue(
-            "besen", f"{entry.entry_id}_no_connectable_path"
+            "besen_local", f"{entry.entry_id}_no_connectable_path"
         )
         is None
     )
@@ -93,13 +93,13 @@ async def test_existing_core_current_entity_is_preserved(
     mock_config_entry.add_to_hass(hass)
     old_entity = entity_registry.async_get_or_create(
         "number",
-        "besen",
+        "besen_local",
         f"{FIXTURE_ADDRESS}_charge_amps",
         config_entry=mock_config_entry,
     )
     core_entity = entity_registry.async_get_or_create(
         "number",
-        "besen",
+        "besen_local",
         f"{FIXTURE_ADDRESS}_charging_current",
         config_entry=mock_config_entry,
     )
@@ -117,11 +117,11 @@ async def test_upgrade_does_not_modify_another_entry(
     mock_besen_client: Mock,
 ) -> None:
     """Only migrate an entity owned by the entry being set up."""
-    other_entry = MockConfigEntry(domain="besen")
+    other_entry = MockConfigEntry(domain="besen_local")
     other_entry.add_to_hass(hass)
     old_entity = entity_registry.async_get_or_create(
         "number",
-        "besen",
+        "besen_local",
         f"{FIXTURE_ADDRESS}_charge_amps",
         config_entry=other_entry,
     )

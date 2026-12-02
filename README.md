@@ -1,7 +1,6 @@
-# Besen / EVSEMaster for Home Assistant
+# Besen Local / EVSEMaster for Home Assistant
 
 [![GitHub Release][release-badge]][release-url]
-[![HACS][hacs-badge]][hacs-url]
 [![CI][ci-badge]][ci-url]
 [![License][license-badge]](#attribution-and-license)
 
@@ -21,18 +20,7 @@ Support ongoing development and maintenance by donating on Ko-fi or sponsoring t
 
 Control and monitor Besen EV chargers locally over Bluetooth Low Energy or your LAN, without a cloud service. Chargers that use the EVSEMaster app may also work.
 
-This repository contains the **Besen Home Assistant integration**, installable through HACS. Communication with the charger is handled by the [**`besen` Python package**](https://github.com/moryoav/py-besen), which also powers the built-in Besen integration in Home Assistant Core.
-
-## Which version should I use?
-
-| Installation | Best for | How updates arrive |
-| --- | --- | --- |
-| **Built-in Home Assistant integration** | Users who prefer stability and the normal Home Assistant release cycle. | Included in Home Assistant; updated with Home Assistant Core. No HACS required. |
-| **HACS custom integration** | Users who want new features and fixes sooner. | Releases from this repository, installed and updated through HACS. |
-
-New features and fixes are developed here first, then submitted to Home Assistant Core. HACS releases can make them available before they complete Core review and reach a Home Assistant release. The two versions do not necessarily have the same features at the same time.
-
-**For most users, start with the built-in integration.** Choose HACS for earlier access to changes and be prepared to report issues. Python developers can go straight to [Python package](#python-package).
+**Besen Local** is a custom Home Assistant integration for local EV charger control. It uses the [`besen` Python package](https://github.com/moryoav/py-besen).
 
 ## Supported chargers and prerequisites
 
@@ -60,47 +48,34 @@ Before setup, have:
 - For Bluetooth: a charger that advertises a name starting with `ACP#` and a supported Bluetooth adapter or an **ESPHome Bluetooth proxy with active connections enabled** within range. Disconnect any phone app, MQTT bridge, or other client already connected to the charger.
 - For LAN: a charger already connected to Wi-Fi, its IP address or hostname, and UDP connectivity between the charger and Home Assistant. A Bluetooth adapter is not needed for LAN control.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### Option 1: Built-in Home Assistant integration
+Besen Local requires **Home Assistant 2026.11.0 or newer**. If you use the previous Besen custom package, see the [migration guide](docs/migration.md) before installing.
 
-**Recommended for stability.** Besen is included in Home Assistant starting with **2026.9**. Use an up-to-date Home Assistant release; you do not need HACS or a manual package installation.
+[![Open Besen Local in Marketplace][marketplace-badge]][marketplace-url]
 
-[![Add Besen to Home Assistant][ha-install-badge]][ha-install-url]
-
-1. Click the button above, or open **Settings** > **Devices & services** > **Add integration** and search for **Besen**.
-2. Follow the setup flow and enter the charger's Bluetooth PIN. You can also configure a charger from its discovery card.
-3. Install future updates through the normal Home Assistant update process.
-
-See the [official Besen documentation](https://www.home-assistant.io/integrations/besen/) for the functionality available in the built-in version.
-
-### Option 2: HACS custom integration
-
-**For earlier access to new features and fixes.** The current HACS release requires **Home Assistant 2026.9.2 or newer**. Check [release notes][release-url] for the requirements of the version you install.
-
-Install and configure [HACS](https://www.hacs.xyz/docs/use/) first, then add this repository:
-
-[![Open Besen in HACS][hacs-install-badge]][hacs-url]
-
-1. Click the button above and add/open **Besen** in HACS. Alternatively, open **HACS** > **⋮** > **Custom repositories**, add `https://github.com/moryoav/besen`, and select type **Integration**.
-2. Find **Besen** in HACS and download the latest release.
-3. **Restart Home Assistant.**
-4. For a new setup, click the button below or open **Settings** > **Devices & services** > **Add integration** > **Besen**. Select a discovered Bluetooth charger or enter the address of a charger already connected to your LAN, then enter its PIN.
-
-[![Add Besen to Home Assistant][ha-install-badge]][ha-install-url]
-
-**Already using the built-in Besen integration?** Keep your existing entry. After installing through HACS and restarting, the custom integration takes precedence. Do not add a second entry for the same charger.
+Open the repository with the button above and select **Install**.
 
 <details>
-<summary>Manual installation instead of HACS</summary>
+<summary>Manual installation</summary>
 
-Download a release from [GitHub Releases][release-url], and copy its `custom_components/besen` directory into your Home Assistant configuration directory as `/config/custom_components/besen`. The file `/config/custom_components/besen/manifest.json` must exist. Restart Home Assistant, then complete setup as above. Update this copy manually when installing a newer release.
+Download a release from [GitHub Releases][release-url]. Copy its `custom_components/besen_local` directory into your Home Assistant configuration directory as `/config/custom_components/besen_local`, then restart Home Assistant.
 
 </details>
+<!-- ha-marketplace:exclude-end -->
+
+## Setup
+
+If you already use Besen for this charger, follow the [migration guide](docs/migration.md) before setting up Besen Local.
+
+[![Add Besen Local to Home Assistant][ha-install-badge]][ha-install-url]
+
+Open **Settings** > **Devices & services** > **Add integration** > **Besen Local**. Select a discovered Bluetooth charger or enter the IP address of a charger connected to your LAN. Enter the charger's six-digit PIN.
 
 ## LAN setup and changing the connection
 
-For an existing charger, open **Settings** > **Devices & services** > **Besen** > the entry's **⋮** menu > **Reconfigure** > **Use LAN**. Enter its IP address or hostname and the same 6-digit charger PIN. Home Assistant checks authenticated status and a heartbeat before saving the new connection. The existing entry, entities, history and automations are kept. Use **Reconfigure** > **Use Bluetooth** to switch back when a Bluetooth address is already saved.
+For an existing charger, open **Settings** > **Devices & services** > **Besen Local** > the entry's **⋮** menu > **Reconfigure** > **Use LAN**. Enter its IP address or hostname and the same 6-digit charger PIN. Home Assistant checks authenticated status and a heartbeat before saving the new connection. The existing entry, entities, history and automations are kept. Use **Reconfigure** > **Use Bluetooth** to switch back when a Bluetooth address is already saved.
 
 If the charger is not on Wi-Fi yet, select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a known Bluetooth address. Enter the 2.4 GHz network details. Besen sends these over Bluetooth, then verifies the same charger over LAN. The network details are not stored in Home Assistant.
 
@@ -109,8 +84,6 @@ Allow inbound UDP **28376** to Home Assistant and outbound UDP to the charger, n
 Each charger uses one active connection at a time. If LAN goes down and the charger has a saved Bluetooth address, Besen can switch to Bluetooth through a reachable adapter or proxy. It returns to LAN when it verifies the connection again. Entries added directly over LAN keep retrying LAN.
 
 ## Features
-
-The following describes the **integration in this repository**. The built-in version depends on your Home Assistant release and may not yet expose all of these entities.
 
 | Control | Purpose |
 | --- | --- |
@@ -134,7 +107,7 @@ Use standard Home Assistant actions such as `switch.turn_on`, `switch.turn_off`,
 
 ### Scheduled and time-limited charging
 
-The **Start charging** action (`besen.start_charging`) starts charging at a later time, for a limited time, or both. It targets the charger's **Charge** switch and has two optional fields:
+The **Start charging** action (`besen_local.start_charging`) starts charging at a later time, for a limited time, or both. It targets the charger's **Charge** switch and has two optional fields:
 
 | Field | Purpose |
 | --- | --- |
@@ -142,7 +115,7 @@ The **Start charging** action (`besen.start_charging`) starts charging at a late
 | `duration` | How long the charger charges before it ends the session, in whole minutes, from 1 minute. Leave it out for no time limit. |
 
 ```yaml
-action: besen.start_charging
+action: besen_local.start_charging
 target:
   entity_id: switch.garage_charge
 data:
@@ -157,19 +130,15 @@ The action fails with an error when the start time is not in the future, is more
 
 Updates arrive through local Bluetooth notifications or LAN UDP messages, depending on the selected connection. The integration reconnects when needed. Entities become `unavailable` while disconnected or unauthenticated; missing or unsupported readings appear as `unknown`.
 
-Wi-Fi provisioning, PIN/device resets, charging-history downloads, firmware updates, and safety-certified load balancing are not provided by this integration.
+## Updates
 
-## Updates and switching versions
-
-**Built-in:** update Home Assistant. **HACS:** install the update in HACS, then restart Home Assistant. Read the [release notes][release-url] and [changelog](https://github.com/moryoav/besen/blob/main/CHANGELOG.md) before upgrading.
-
-**Returning from HACS to the built-in version:** make a backup and check that your installed Home Assistant release supports the features you need. Remove the downloaded Besen custom integration through HACS, or remove `/config/custom_components/besen` for a manual installation, then restart Home Assistant. Keep the existing Besen entry in **Devices & services**; deleting it is not part of switching versions. Features not yet included in that Core release will no longer be available, so check affected dashboards and automations.
+Install updates through Marketplace and restart Home Assistant. Check the [release notes][release-url] before upgrading. The [migration guide](docs/migration.md) covers the change from the old Besen custom package to Besen Local.
 
 ## Troubleshooting
 
 ### Download diagnostics
 
-Open **Settings** > **Devices & services** > **Besen**, open the menu for your charger entry, and select **Download diagnostics**.
+Open **Settings** > **Devices & services** > **Besen Local**, open the menu for your charger entry, and select **Download diagnostics**.
 
 The download contains charger model and firmware details, settings, readings, and connection/authentication status. The PIN, Bluetooth address, serial number, and charger names are redacted. Raw command replies and free-text error messages are excluded because they can contain private information.
 
@@ -181,15 +150,15 @@ Check **Settings** > **Connectivity** > **Bluetooth** > **Advertisement monitor*
 
 ### Entities become unavailable
 
-Check Bluetooth's **Connection monitor**, signal quality, and the proxy's available active-connection slots. Review the Home Assistant log for connection or authentication errors. For a persistent problem, enable debug logging for Besen, reproduce the issue, and review the logs before sharing them.
+Check Bluetooth's **Connection monitor**, signal quality, and the proxy's available active-connection slots. Review the Home Assistant log for connection or authentication errors. For a persistent problem, enable debug logging for Besen Local, reproduce the issue, and review the logs before sharing them.
 
 ### PIN rejected
 
-Use the current 6-digit charger PIN. If Home Assistant asks you to reauthenticate, enter it in that prompt. The existing entry is kept, so there is no need to delete and re-add the integration. After changing the PIN on the charger, reload the Besen entry to get the prompt right away.
+Use the current 6-digit charger PIN. If Home Assistant asks you to reauthenticate, enter it in that prompt. The existing entry is kept, so there is no need to delete and re-add the integration. After changing the PIN on the charger, reload the Besen Local entry to get the prompt right away.
 
-### HACS installation does not appear
+### Besen Local does not appear
 
-Confirm that Home Assistant meets the release's minimum version, that `/config/custom_components/besen/manifest.json` exists, and that you restarted Home Assistant. Check the log for dependency or import errors.
+Confirm that Home Assistant meets the release's minimum version, that `/config/custom_components/besen_local/manifest.json` exists, and that you restarted Home Assistant. Check the log for dependency or import errors.
 
 ## Python package
 
@@ -199,7 +168,7 @@ Read its [README](https://github.com/moryoav/py-besen#readme) for installation, 
 
 ## Feedback and contributions
 
-For HACS bugs, feature requests, and charger compatibility reports, [open an issue](https://github.com/moryoav/besen/issues/new/choose). Include your charger model, Home Assistant version, whether you use Core or HACS, and relevant release versions. Do not include PINs or other private information in reports or logs.
+For Besen Local bugs, feature requests, and charger compatibility reports, [open an issue](https://github.com/moryoav/besen/issues/new/choose). Include your charger model, Home Assistant version, the mobile app name, and relevant release versions. Do not include PINs or other private information in reports or logs.
 
 For a problem with the built-in integration, use the issue-reporting link in the [official Besen documentation](https://www.home-assistant.io/integrations/besen/). Report Python package bugs in [moryoav/py-besen](https://github.com/moryoav/py-besen/issues).
 
@@ -211,18 +180,17 @@ This software controls real electrical equipment and is not a safety controller.
 
 ## Attribution and license
 
-The [Python communication library](https://github.com/moryoav/py-besen) is licensed under MIT, with protocol work based on [slespersen/evseMQTT](https://github.com/slespersen/evseMQTT). The HACS packaging and upgrade adapter in this repository are also licensed under [MIT](https://github.com/moryoav/besen/blob/main/LICENSE).
+The [Python communication library](https://github.com/moryoav/py-besen) is licensed under MIT, with protocol work based on [slespersen/evseMQTT](https://github.com/slespersen/evseMQTT). The Marketplace packaging and upgrade adapter in this repository are also licensed under [MIT](https://github.com/moryoav/besen/blob/main/LICENSE).
 
-The Core-derived Home Assistant integration and tests are licensed under [Apache 2.0](https://github.com/moryoav/besen/blob/main/custom_components/besen/LICENSE). See [NOTICE.md](https://github.com/moryoav/besen/blob/main/NOTICE.md) for attribution details.
+The Core-derived Home Assistant integration and tests are licensed under [Apache 2.0](https://github.com/moryoav/besen/blob/main/custom_components/besen_local/LICENSE). See [NOTICE.md](https://github.com/moryoav/besen/blob/main/NOTICE.md) for attribution details.
 
 [release-badge]: https://img.shields.io/github/v/release/moryoav/besen?style=flat-square
 [release-url]: https://github.com/moryoav/besen/releases
 [pypi-url]: https://pypi.org/project/besen/
-[hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=flat-square
-[hacs-url]: https://my.home-assistant.io/redirect/hacs_repository/?owner=moryoav&repository=besen&category=integration
-[hacs-install-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
+[marketplace-badge]: https://my.home-assistant.io/badges/marketplace_repository.svg
+[marketplace-url]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=moryoav&repository=besen&category=integration
 [ha-install-badge]: https://my.home-assistant.io/badges/config_flow_start.svg
-[ha-install-url]: https://my.home-assistant.io/redirect/config_flow/?domain=besen
+[ha-install-url]: https://my.home-assistant.io/redirect/config_flow_start/?domain=besen_local
 [ci-badge]: https://img.shields.io/github/actions/workflow/status/moryoav/besen/ci.yml?branch=main&style=flat-square&label=CI
 [ci-url]: https://github.com/moryoav/besen/actions/workflows/ci.yml
 [license-badge]: https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-blue.svg?style=flat-square
