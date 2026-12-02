@@ -16,6 +16,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from .connection import BesenConnection
 from .const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN, PLATFORMS, TRANSPORT_LAN
 from .coordinator import BesenCoordinator
 from .lan import async_acquire_udp_hub
@@ -54,6 +55,15 @@ async def async_setup_entry(
             connectable=True,
         )
 
+    def _create_bluetooth_client() -> BesenClient:
+        return BesenClient(
+            address=address,
+            pin=pin,
+            ble_device_provider=_ble_device_provider,
+            logger=_LOGGER,
+            advertised_name=entry.data[CONF_NAME],
+        )
+
     use_lan = entry.data.get(CONF_TRANSPORT) == TRANSPORT_LAN
     if not use_lan and _ble_device_provider() is None:
         reason = bluetooth.async_address_reachability_diagnostics(
@@ -67,7 +77,7 @@ async def async_setup_entry(
             translation_placeholders={"reason": reason},
         )
 
-    client: BesenClient
+    client: BesenClient | BesenConnection
     if use_lan:
         try:
             hub = await async_acquire_udp_hub(hass)
@@ -87,14 +97,15 @@ async def async_setup_entry(
             serial=entry.data[CONF_SERIAL],
         )
         client.port = entry.data.get(CONF_PORT, PROBE_PORT)
+        if not address.startswith("lan:"):
+            client = BesenConnection(
+                client,
+                bluetooth_factory=_create_bluetooth_client,
+                bluetooth_reachable=lambda: _ble_device_provider() is not None,
+                logger=_LOGGER,
+            )
     else:
-        client = BesenClient(
-            address=address,
-            pin=pin,
-            ble_device_provider=_ble_device_provider,
-            logger=_LOGGER,
-            advertised_name=entry.data[CONF_NAME],
-        )
+        client = _create_bluetooth_client()
     coordinator = BesenCoordinator(hass, entry, client, uses_lan=use_lan)
 
     try:

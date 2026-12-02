@@ -38,6 +38,7 @@ from homeassistant.helpers import (
 )
 
 from custom_components.besen.config_flow import CONF_SSID, BesenConfigFlow
+from custom_components.besen.connection import BesenConnection
 from custom_components.besen.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
 from custom_components.besen.diagnostics import async_get_config_entry_diagnostics
 from custom_components.besen.lan import async_acquire_udp_hub, async_release_udp_hub
@@ -59,13 +60,15 @@ WIFI_FEATURE = 1490681806
 @pytest.fixture(autouse=True)
 def hub() -> Generator[Mock]:
     """Keep setup tests independent of the host's network."""
-    hub = Mock(async_start=AsyncMock(), async_stop=AsyncMock(), discovered={})
+    hub = Mock(
+        async_start=AsyncMock(), async_stop=AsyncMock(), discovered={}, last_seen={}
+    )
     with patch("custom_components.besen.lan.BesenUdpHub", return_value=hub):
         yield hub
 
 
 @pytest.fixture
-def udp_client() -> Generator[Mock]:
+def udp_client(hub: Mock) -> Generator[Mock]:
     """Prepare udp client."""
 
     client = Mock(spec=BesenUdpClient)
@@ -76,6 +79,7 @@ def udp_client() -> Generator[Mock]:
     client.is_connected = False
     client.host = HOST
     client.port = PROBE_PORT
+    client.hub = hub
     client.async_wait_for_status = AsyncMock()
     client.async_wait_for_heartbeat = AsyncMock()
     with (
@@ -369,6 +373,40 @@ async def test_lan_start_uses_saved_udp_port(
     await hass.async_block_till_done()
     assert udp_client.port == 9000
     udp_client.async_start.assert_awaited_once()
+
+
+async def test_lan_entry_starts_on_bluetooth_when_lan_is_unreachable(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+) -> None:
+    """Keep the saved LAN preference and report authenticated Bluetooth data."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data={
+            **mock_config_entry.data,
+            CONF_TRANSPORT: "lan",
+            CONF_HOST: HOST,
+            CONF_SERIAL: SERIAL,
+        },
+    )
+    udp_client.async_start.side_effect = CannotConnect("LAN is down")
+    mock_besen_client.state = udp_client.state
+
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    coordinator = mock_config_entry.runtime_data
+    assert isinstance(coordinator.client, BesenConnection)
+    assert coordinator.client.active_connection == "bluetooth"
+    assert coordinator.data is mock_besen_client.state
+    assert mock_config_entry.data[CONF_TRANSPORT] == "lan"
+    udp_client.async_stop.assert_awaited_once()
+    mock_besen_client.async_start.assert_awaited_once()
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    mock_besen_client.async_stop.assert_awaited_once()
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
@@ -1321,7 +1359,7 @@ async def test_loaded_lan_reauth_survives_old_connection_restore_failure(
         await hass.async_block_till_done()
     assert mock_config_entry.data[CONF_PIN] == "654321"
     assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert mock_config_entry.runtime_data.client is candidate
+    assert mock_config_entry.runtime_data.client.primary is candidate
 
 
 async def test_pin_rejection_can_start_reauth_after_reconfigure_is_cancelled(
@@ -2473,7 +2511,7 @@ async def test_replacement_reauth_survives_deferred_recovery(
         reload.assert_awaited_once_with(mock_config_entry.entry_id)
     assert mock_config_entry.data[CONF_PIN] == "654321"
     assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert mock_config_entry.runtime_data.client is second
+    assert mock_config_entry.runtime_data.client.primary is second
 
 
 async def test_cancelling_replacement_reauth_retries_deferred_recovery(
