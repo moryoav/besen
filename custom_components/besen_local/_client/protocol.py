@@ -6,6 +6,7 @@ evseMQTT project by slespersen and contributors.
 
 from __future__ import annotations
 
+import logging
 import struct
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -127,7 +128,8 @@ def parse_packet(packet: bytes | bytearray) -> ParsedPacket:
 class PacketAssembler:
     """Reassemble fragmented BLE notifications into complete packets."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, logger: logging.Logger | None = None) -> None:
+        self._logger = logger if logger is not None else logging.getLogger(__name__)
         self._buffer = bytearray()
 
     def feed(self, chunk: bytes | bytearray) -> list[ParsedPacket]:
@@ -139,7 +141,10 @@ class PacketAssembler:
         while self._buffer:
             header_index = self._buffer.find(PACKET_HEADER)
             if header_index == -1:
-                self._buffer.clear()
+                if self._buffer[-1] == PACKET_HEADER[0]:
+                    del self._buffer[:-1]
+                else:
+                    self._buffer.clear()
                 break
             if header_index:
                 del self._buffer[:header_index]
@@ -155,7 +160,10 @@ class PacketAssembler:
 
             raw = bytes(self._buffer[:length])
             del self._buffer[:length]
-            packets.append(parse_packet(raw))
+            try:
+                packets.append(parse_packet(raw))
+            except ProtocolError as err:
+                self._logger.debug("Dropping invalid packet: %s", err)
 
         return packets
 
@@ -246,7 +254,9 @@ def bytes_to_timezoned_epoch(value: int) -> int:
 def device_name_bytes(name: str) -> list[int]:
     """Return a padded ACP device name."""
 
-    encoded = bytearray(f"ACP#{name}".encode("ascii", errors="ignore"))
+    if name and (not name.isascii() or not name.isprintable()):
+        raise ValueError("Device name must contain only printable ASCII characters")
+    encoded = bytearray(f"ACP#{name}".encode("ascii"))
     if len(encoded) > 15:
         encoded = encoded[:15]
     else:

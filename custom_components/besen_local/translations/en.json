@@ -97,7 +97,7 @@
                     "password": "Wi-Fi password",
                     "use_lan": "Use LAN after setup"
                 },
-                "description": "Enter the details of a compatible 2.4 GHz network. Home Assistant sends them over Bluetooth and checks that this charger is reachable over LAN. Home Assistant does not save the network name or password.",
+                "description": "Enter the details of a compatible 2.4 GHz network. Home Assistant sends them over Bluetooth. Select Use LAN after setup to confirm the charger address and verify its LAN connection. Home Assistant does not save the network name or password.",
                 "title": "Set up or change Wi-Fi"
             }
         },

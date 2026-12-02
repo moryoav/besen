@@ -10,6 +10,7 @@ import asyncio
 import logging
 import socket
 import time
+from datetime import datetime
 from typing import Any
 
 from .client import BesenClient
@@ -41,7 +42,7 @@ class BesenUdpHub:
     """Share one listening socket between all chargers and config flows.
 
     Do not use SO_REUSEPORT: it can split replies between independent sockets.
-    Routing uses the serial, with host matching only before a serial is known.
+    Route replies by resolved host and, when known, serial.
     """
 
     def __init__(self, *, port: int = UDP_PORT, bind: str = "0.0.0.0") -> None:
@@ -121,8 +122,8 @@ class BesenUdpHub:
         self.last_seen[packet.identifier] = time.monotonic()
         for client in tuple(self.clients):
             serial = client.state.info.serial
-            if serial == packet.identifier or (
-                serial is None and client.host == addr[0]
+            if client._host_address == addr[0] and (
+                serial is None or serial == packet.identifier
             ):
                 client.receive(packet, addr)
                 return
@@ -157,11 +158,13 @@ class BesenUdpClient(BesenClient):
             raise ValueError("Invalid charger serial")
         self.hub = hub
         self.host = host
+        self._host_address: str | None = None
+        self._port_address: str | None = None
         self.port = PROBE_PORT
         self._active = False
         self._last_heading = 0.0
         self._heading_received = asyncio.Event()
-        self._update_info(serial=serial)
+        self._update_info(serial=serial.upper() if serial is not None else None)
 
     async def async_wait_for_heartbeat(self, timeout: float = 20.0) -> None:
         """Verify that login registered a push session, beyond request replies."""
@@ -181,20 +184,23 @@ class BesenUdpClient(BesenClient):
 
     async def _connect_and_login_locked(self) -> None:
         await self._disconnect_client()
-        await self.hub.async_start()
-        if self.host:
-            try:
-                addresses = await asyncio.get_running_loop().getaddrinfo(
-                    self.host, None, family=socket.AF_INET, type=socket.SOCK_DGRAM
-                )
-                self.host = str(addresses[0][4][0])
-            except OSError as err:
-                raise CannotConnect("Unable to resolve the charger host") from err
+        if not self.host:
+            raise CannotConnect("Set the charger's LAN hostname or IP address")
+        try:
+            addresses = await asyncio.get_running_loop().getaddrinfo(
+                self.host, None, family=socket.AF_INET, type=socket.SOCK_DGRAM
+            )
+        except OSError as err:
+            raise CannotConnect("Unable to resolve the charger host") from err
+        self._host_address = str(addresses[0][4][0])
+        if self._port_address not in (None, self._host_address):
+            self.port = PROBE_PORT
+        self._port_address = self._host_address
         for other in self.hub.clients:
             if (
                 self.state.info.serial is not None
                 and other.state.info.serial == self.state.info.serial
-            ) or (self.host is not None and other.host == self.host):
+            ) or other._host_address == self._host_address:
                 raise CannotConnect("Charger already has an active LAN session")
         self.hub.clients.add(self)
         self._active = True
@@ -208,12 +214,14 @@ class BesenUdpClient(BesenClient):
         for _attempt in range(LOGIN_ATTEMPTS):
             if self._stopping:
                 raise CannotConnect("Besen client is stopping")
-            if addr := self.hub.discovered.get(self.state.info.serial or ""):
-                self.host, self.port = addr
-            if self.host:
+            await self.hub.async_start()
+            hint = self.hub.discovered.get(self.state.info.serial or "")
+            if hint is not None and hint[0] == self._host_address:
+                self.port = hint[1]
+            try:
                 await self._send_login_request()
-            else:
-                self.hub.probe()
+            except (CommandFailed, OSError) as err:
+                raise CannotConnect("Unable to send charger LAN login request") from err
             try:
                 async with asyncio.timeout(LOGIN_INTERVAL):
                     await self._ready_event.wait()
@@ -229,6 +237,7 @@ class BesenUdpClient(BesenClient):
 
     async def _disconnect_client(self) -> None:
         self._active = False
+        self._host_address = None
         self.hub.clients.discard(self)
         self._connection_generation += 1
         self._end_charge_start()
@@ -236,11 +245,13 @@ class BesenUdpClient(BesenClient):
         self._reset_schedule()
 
     async def _send_login_request(self) -> None:
-        if self.host is None:
+        if self._host_address is None:
             return
         serial = self.state.info.serial or "0000000000000000"
         self._login_request_sent = True
-        self.hub.send(self._build_packet(serial, 0x8002, None), (self.host, self.port))
+        self.hub.send(
+            self._build_packet(serial, 0x8002, None), (self._host_address, self.port)
+        )
 
     def _build_packet(
         self, serial: str, command: int, payload: list[Any] | None
@@ -251,9 +262,9 @@ class BesenUdpClient(BesenClient):
         )
 
     async def _write_packet(self, packet: bytes) -> None:
-        if self.host is None or not self.is_connected:
+        if self._host_address is None or not self.is_connected:
             raise CommandFailed("Charger is not connected")
-        self.hub.send(packet, (self.host, self.port))
+        self.hub.send(packet, (self._host_address, self.port))
 
     async def _send_command(
         self,
@@ -262,6 +273,7 @@ class BesenUdpClient(BesenClient):
         *,
         name: str,
         start_response: asyncio.Future[dict[str, Any] | None] | None = None,
+        scheduled_start: datetime | None = None,
     ) -> None:
         # The login handler reads configuration before it marks authentication
         # complete. User controls must never use an expired registration.
@@ -278,16 +290,25 @@ class BesenUdpClient(BesenClient):
         }:
             raise CommandFailed("Charger is not authenticated")
         await super()._send_command(
-            command, payload, name=name, start_response=start_response
+            command,
+            payload,
+            name=name,
+            start_response=start_response,
+            scheduled_start=scheduled_start,
         )
 
     def receive(self, packet: ParsedPacket, addr: tuple[str, int]) -> None:
-        """Learn source port/address only for the serial routed by the hub."""
-        if self._stopping or not self._active:
+        """Accept replies from the configured host and retain the login port."""
+        if (
+            self._stopping
+            or not self._active
+            or addr[0] != self._host_address
+            or (self._state.authenticated and addr[1] != self.port)
+        ):
             return
         if self._state.info.serial is None:
             self._update_info(serial=packet.identifier)
-        self.host, self.port = addr
+        self.port = addr[1]
         self._last_message = time.monotonic()
         task = asyncio.create_task(
             self._async_handle_packet(
@@ -303,14 +324,7 @@ class BesenUdpClient(BesenClient):
     async def _async_handle_packet_locked(
         self, command: int, data: bytes, identifier: str
     ) -> None:
-        # BS20 firmware broadcasts metadata even after successful registration.
-        # The shared handler updates it without invalidating authentication;
-        # only heartbeat expiry proves that the push registration has expired.
         await super()._async_handle_packet_locked(command, data, identifier)
-        if command == 2 and self._state.authenticated:
-            self._last_heading = time.monotonic()
-            await self._send_command(0x800D, None, name="get_status")
-            await self._send_command(0x8006, None, name="get_session")
         if command == 3 and self._state.authenticated:
             self._last_heading = time.monotonic()
             self._heading_received.set()
@@ -322,6 +336,12 @@ class BesenUdpClient(BesenClient):
                 None if command == 4 else [0],
                 name="acknowledge_status",
             )
+
+    async def _async_authenticated_login_report(self) -> None:
+        # BS20 firmware sends metadata after successful registration as well.
+        self._last_heading = time.monotonic()
+        await self._send_command(0x800D, None, name="get_status")
+        await self._send_command(0x8006, None, name="get_session")
 
     async def _watchdog_loop(self) -> None:
         while not self._stopping and not self._auth_failed:
