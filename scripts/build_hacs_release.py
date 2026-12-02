@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -49,6 +50,7 @@ def build(tag: str, output_dir: Path) -> Path:
             f"HEAD:custom_components/{DOMAIN}",
         ],
         cwd=ROOT,
+        env={**os.environ, "TZ": "UTC"},
         check=True,
     )
 
