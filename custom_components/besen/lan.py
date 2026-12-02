@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import cast
 
+from besen.exceptions import CannotConnect
 from besen.udp import BesenUdpHub
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -33,11 +34,17 @@ def _async_listener(hass: HomeAssistant) -> _UdpListener:
     return cast(_UdpListener, hass.data[key])
 
 
-async def async_acquire_udp_hub(hass: HomeAssistant) -> BesenUdpHub:
+async def async_acquire_udp_hub(
+    hass: HomeAssistant, *, allow_unbound: bool = False
+) -> BesenUdpHub:
     """Acquire one use of the shared socket, including during setup."""
     listener = _async_listener(hass)
     async with listener.lock:
-        await listener.hub.async_start()
+        try:
+            await listener.hub.async_start()
+        except CannotConnect:
+            if not allow_unbound:
+                raise
         listener.users += 1
     return listener.hub
 

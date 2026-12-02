@@ -53,7 +53,9 @@ class BesenConnection:
         self._listeners: set[Callable[[BesenData], None]] = set()
         self._remove_listener: Callable[[], None] | None = None
         self._operation_lock = asyncio.Lock()
-        self._command_lock = asyncio.Lock()
+        self._commands_in_flight = 0
+        self._commands_finished = asyncio.Event()
+        self._commands_finished.set()
         self._wake = asyncio.Event()
         self._runner: asyncio.Task[None] | None = None
         self._unhealthy_since: float | None = None
@@ -91,8 +93,14 @@ class BesenConnection:
             listener(data)
 
     def _update(self, client: BesenClient, data: BesenData) -> None:
-        if client is self._active and not self._connecting and not self._stopping:
-            self._publish(data)
+        if client is not self._active or self._connecting or self._stopping:
+            return
+        if self._kind == "wifi":
+            if not (data.available and data.authenticated):
+                self._ready = False
+            if not self._ready:
+                data = data.updated(available=False, authenticated=False)
+        self._publish(data)
 
     async def async_start(self) -> None:
         """Try Wi-Fi first, using reachable Bluetooth if the network is down."""
@@ -118,10 +126,14 @@ class BesenConnection:
             with suppress(asyncio.CancelledError):
                 await self._runner
             self._runner = None
-        async with self._operation_lock, self._command_lock:
+        async with self._operation_lock:
             await self._release()
 
     async def _release(self) -> None:
+        # Keep the existing session until its commands finish. The library can
+        # send Stop while Start is waiting for an acknowledgement.
+        while self._commands_in_flight:
+            await self._commands_finished.wait()
         self._ready = False
         self._publish(self._state.updated(available=False, authenticated=False))
         if self._remove_listener is not None:
@@ -135,36 +147,49 @@ class BesenConnection:
         self._kind = "disconnected"
 
     async def _activate(self, client: BesenClient, kind: Connection) -> None:
-        async with self._command_lock:
-            await self._release()
-            self._active = client
-            self._kind = kind
-            self._connecting = True
-            self._remove_listener = client.add_listener(
-                lambda data: self._update(client, data)
-            )
-            try:
-                await client.async_start()
-                if kind == "wifi":
-                    await self.primary.async_wait_for_heartbeat()
-                await client.async_wait_for_status(STATUS_TIMEOUT)
-                if client.state.info.serial != self._expected_serial:
-                    raise CannotConnect(
-                        "Live identity does not match the saved charger"
-                    )
-            except BaseException as err:
-                await self._release()
-                if isinstance(err, TimeoutError):
-                    raise CannotConnect("Charger did not confirm live status") from err
-                raise
-            finally:
-                self._connecting = False
-            self._ready = True
-            self._unhealthy_since = None
+        await self._release()
+        self._active = client
+        self._kind = kind
+        self._connecting = True
+        self._remove_listener = client.add_listener(
+            lambda data: self._update(client, data)
+        )
+        try:
+            await client.async_start()
             if kind == "wifi":
-                self._failures = 0
-            self._publish(client.state)
-            self._logger.debug("Besen active connection: %s", kind)
+                await self.primary.async_wait_for_heartbeat()
+            await client.async_wait_for_status(STATUS_TIMEOUT)
+            if client.state.info.serial != self._expected_serial:
+                raise CannotConnect("Live identity does not match the saved charger")
+        except BaseException as err:
+            await self._release()
+            if isinstance(err, TimeoutError):
+                raise CannotConnect("Charger did not confirm live status") from err
+            raise
+        finally:
+            self._connecting = False
+        self._ready = True
+        self._unhealthy_since = None
+        if kind == "wifi":
+            self._failures = 0
+        self._publish(client.state)
+        self._logger.debug("Besen active connection: %s", kind)
+
+    async def _async_verify_lan_reconnect(self, timeout: float) -> bool:
+        """Require heartbeat and status from an automatic LAN relogin."""
+        try:
+            async with asyncio.timeout(max(timeout, 0)):
+                await self.primary.async_wait_for_heartbeat()
+                await self.primary.async_wait_for_status(STATUS_TIMEOUT)
+                # Recheck both events without waiting through another relogin.
+                async with asyncio.timeout(0):
+                    await self.primary.async_wait_for_heartbeat()
+        except CannotConnect, TimeoutError:
+            return False
+        self._ready = True
+        self._unhealthy_since = None
+        self._publish(self.primary.state)
+        return True
 
     def _record_lan_failure(self) -> None:
         self._lan_failed_at = time.monotonic()
@@ -197,13 +222,23 @@ class BesenConnection:
         if self._active is not None and connection == "disconnected":
             if self._unhealthy_since is None:
                 self._unhealthy_since = now
-            if now - self._unhealthy_since < FAILOVER_DELAY:
-                return
+            deadline = self._unhealthy_since + FAILOVER_DELAY
             if self._kind == "wifi":
+                state = self.primary.state
+                if (
+                    state.available
+                    and state.authenticated
+                    and await self._async_verify_lan_reconnect(deadline - now)
+                ):
+                    return
+                if time.monotonic() < deadline:
+                    return
                 if self._reachable():
                     self._record_lan_failure()
                     await self._activate(self._factory(), "bluetooth")
                     self._set_retry_deadlines()
+                return
+            if now < deadline:
                 return
             await self._try_lan_then_bluetooth()
             return
@@ -245,14 +280,16 @@ class BesenConnection:
 
     async def _command(self, action: Callable[[BesenClient], Awaitable[None]]) -> None:
         client = self._active
-        if client is None or self.active_connection == "disconnected":
+        if client is None or self._stopping or self.active_connection == "disconnected":
             raise CommandFailed("Charger is not connected")
-        async with self._command_lock:
-            if client is not self._active or not (
-                self._ready and self._state.available and self._state.authenticated
-            ):
-                raise CommandFailed("Connection changed before the command was sent")
+        self._commands_in_flight += 1
+        self._commands_finished.clear()
+        try:
             await action(client)
+        finally:
+            self._commands_in_flight -= 1
+            if self._commands_in_flight == 0:
+                self._commands_finished.set()
 
     async def async_start_charging(
         self, *, start: datetime | None = None, duration_minutes: int | None = None

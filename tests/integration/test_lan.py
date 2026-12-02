@@ -375,11 +375,14 @@ async def test_lan_start_uses_saved_udp_port(
     udp_client.async_start.assert_awaited_once()
 
 
+@pytest.mark.parametrize("bind_fails", [False, True])
 async def test_lan_entry_starts_on_bluetooth_when_lan_is_unreachable(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_besen_client: Mock,
     udp_client: Mock,
+    hub: Mock,
+    bind_fails: bool,
 ) -> None:
     """Keep the saved LAN preference and report authenticated Bluetooth data."""
     mock_config_entry.add_to_hass(hass)
@@ -392,7 +395,11 @@ async def test_lan_entry_starts_on_bluetooth_when_lan_is_unreachable(
             CONF_SERIAL: SERIAL,
         },
     )
-    udp_client.async_start.side_effect = CannotConnect("LAN is down")
+    if bind_fails:
+        hub.async_start.side_effect = CannotConnect("UDP port is in use")
+        udp_client.async_start.side_effect = hub.async_start
+    else:
+        udp_client.async_start.side_effect = CannotConnect("LAN is down")
     mock_besen_client.state = udp_client.state
 
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -407,6 +414,54 @@ async def test_lan_entry_starts_on_bluetooth_when_lan_is_unreachable(
     mock_besen_client.async_start.assert_awaited_once()
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     mock_besen_client.async_stop.assert_awaited_once()
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+@pytest.mark.parametrize("matching_serial", [True, False])
+async def test_lan_reauth_can_verify_pin_over_bluetooth(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    matching_serial: bool,
+) -> None:
+    """Verify a new PIN with known Bluetooth identity while LAN is down."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data={
+            **mock_config_entry.data,
+            CONF_TRANSPORT: "lan",
+            CONF_HOST: HOST,
+            CONF_SERIAL: SERIAL,
+        },
+    )
+    udp_client.async_start.side_effect = CannotConnect("LAN is down")
+    mock_besen_client.state = charger_state().updated(
+        info=charger_state().info.updated(
+            serial=SERIAL if matching_serial else "1122334455667788"
+        )
+    )
+
+    async def start_ble() -> None:
+        udp_client.async_stop.assert_awaited_once()
+
+    mock_besen_client.async_start.side_effect = start_ble
+    result = await mock_config_entry.start_reauth_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PIN: "654321"}
+    )
+    await hass.async_block_till_done()
+    result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    if matching_serial:
+        assert result["reason"] == "reauth_successful"
+    else:
+        assert result["errors"] == {"base": "wrong_device"}
+        hass.config_entries.flow.async_abort(result["flow_id"])
+    assert mock_config_entry.data[CONF_TRANSPORT] == "lan"
+    assert mock_config_entry.data[CONF_PIN] == (
+        "654321" if matching_serial else FIXTURE_PIN
+    )
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
@@ -756,19 +811,20 @@ async def test_runtime_lan_ignores_missing_bluetooth(
     hub.async_stop.assert_awaited_once()
 
 
-async def test_listener_bind_error_retries_entry(
+async def test_listener_bind_error_retries_lan_only_entry(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     udp_client: Mock,
     hub: Mock,
 ) -> None:
-    """Test that listener bind error retries entry."""
+    """Test that a LAN-only entry retries when the listener cannot bind."""
 
     mock_config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         mock_config_entry,
         data={
             **mock_config_entry.data,
+            CONF_ADDRESS: f"lan:{SERIAL}",
             CONF_TRANSPORT: "lan",
             CONF_HOST: HOST,
             CONF_SERIAL: SERIAL,

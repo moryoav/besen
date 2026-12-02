@@ -281,20 +281,45 @@ async def test_handover_waits_for_command_and_never_replays(connection):
     c.primary.async_start_charging.side_effect = uncertain_start
     command = asyncio.create_task(c.client.async_start_charging())
     await sent.wait()
-    queued = asyncio.create_task(c.client.async_set_charge_amps(10))
-    await asyncio.sleep(0)
+    async with asyncio.timeout(1):
+        await c.client.async_stop_charging()
+    c.primary.async_stop_charging.assert_awaited_once()
+    assert not command.done()
     handover = asyncio.create_task(failover(c))
     await asyncio.sleep(0)
     assert c.owners == {"wifi"}
+    with pytest.raises(CommandFailed, match="not connected"):
+        await c.client.async_set_charge_amps(10)
     finish.set()
     with pytest.raises(CommandFailed, match="Acknowledgement"):
         await command
     await handover
-    with pytest.raises(CommandFailed, match="Connection changed"):
-        await queued
     c.fallback.async_start_charging.assert_not_awaited()
+    c.fallback.async_stop_charging.assert_not_awaited()
     c.fallback.async_set_charge_amps.assert_not_awaited()
     assert c.client.active_connection == "bluetooth"
+
+
+@pytest.mark.parametrize("fresh_status", [False, True])
+async def test_lan_relogin_needs_fresh_status_before_restoring_availability(
+    connection, fresh_status
+):
+    c = connection
+    await c.client.async_start()
+
+    async def wait_for_status(_timeout):
+        if not fresh_status:
+            await asyncio.Event().wait()
+
+    c.primary.async_wait_for_status.side_effect = wait_for_status
+    async with c.client._operation_lock:
+        c.primary.publish(c.primary.state.updated(available=False, authenticated=False))
+        c.client._unhealthy_since = time.monotonic() - 11
+        c.primary.publish(c.primary.state.updated(available=True, authenticated=True))
+        assert c.client.active_connection == "disconnected"
+        assert not c.client.state.available
+        await c.client._tick()
+    assert c.client.active_connection == ("wifi" if fresh_status else "bluetooth")
 
 
 async def test_bluetooth_outage_tries_lan(connection):

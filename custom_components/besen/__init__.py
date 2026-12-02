@@ -79,8 +79,9 @@ async def async_setup_entry(
 
     client: BesenClient | BesenConnection
     if use_lan:
+        has_bluetooth_address = not address.startswith("lan:")
         try:
-            hub = await async_acquire_udp_hub(hass)
+            hub = await async_acquire_udp_hub(hass, allow_unbound=has_bluetooth_address)
         except CannotConnect as err:
             raise ConfigEntryNotReady(
                 translation_domain=DOMAIN,
@@ -97,7 +98,7 @@ async def async_setup_entry(
             serial=entry.data[CONF_SERIAL],
         )
         client.port = entry.data.get(CONF_PORT, PROBE_PORT)
-        if not address.startswith("lan:"):
+        if has_bluetooth_address:
             client = BesenConnection(
                 client,
                 bluetooth_factory=_create_bluetooth_client,

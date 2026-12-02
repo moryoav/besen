@@ -557,6 +557,13 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         and failed validation leave the original entry and connection selected.
         """
         runtime = getattr(entry, "runtime_data", None) if entry else None
+        address = self._pending_data.get(CONF_ADDRESS, "lan:pending")
+        can_reauth_over_bluetooth = (
+            self.source == config_entries.SOURCE_REAUTH
+            and transport == TRANSPORT_LAN
+            and not address.startswith("lan:")
+            and self._pending_data.get(CONF_SERIAL) is not None
+        )
         candidate: BesenUdpClient | None = None
         provisioner: BesenClient | None = None
         stopped = False
@@ -582,9 +589,10 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if runtime:
                 stopped = True
                 await runtime.async_pause_connection()
-            address = self._pending_data.get(CONF_ADDRESS, "lan:pending")
             if transport == TRANSPORT_LAN or credentials is not None:
-                hub = await async_acquire_udp_hub(self.hass)
+                hub = await async_acquire_udp_hub(
+                    self.hass, allow_unbound=can_reauth_over_bluetooth
+                )
                 acquired_hub = True
                 connection.async_set_cleanup(cleanup_candidate)
                 expected_serial = self._pending_data.get(CONF_SERIAL)
@@ -722,22 +730,11 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     self._pending_title = candidate.state.info.model or "Besen"
                     self._pending_data[CONF_NAME] = self._pending_title
             else:
-                _, serial = await _async_validate_input(
-                    self.hass,
-                    address=address,
-                    pin=self._pending_data[CONF_PIN],
-                    name=self._pending_data.get(CONF_NAME),
-                    connection=connection,
+                self._operation_error = await self._async_test_bluetooth_candidate(
+                    address, connection
                 )
-                if (expected_serial := self._pending_data.get(CONF_SERIAL)) and (
-                    serial != expected_serial
-                ):
-                    self._operation_error = (
-                        "wrong_device" if serial else "cannot_connect"
-                    )
+                if self._operation_error:
                     return
-                if serial:
-                    self._pending_data[CONF_SERIAL] = serial
             self._pending_data[CONF_TRANSPORT] = transport
         except _AlreadyConfigured:
             self._operation_error = "already_configured"
@@ -746,11 +743,16 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         except NoConnectablePath:
             self._operation_error = "no_connectable_path"
         except CannotConnect, CommandFailed, TimeoutError:
-            self._operation_error = (
-                "lan_unverified"
-                if credentials is not None and candidate
-                else "cannot_connect"
-            )
+            if can_reauth_over_bluetooth and candidate is not None:
+                self._operation_error = await self._async_reauth_over_bluetooth(
+                    address, connection
+                )
+            else:
+                self._operation_error = (
+                    "lan_unverified"
+                    if credentials is not None and candidate
+                    else "cannot_connect"
+                )
         except Exception as err:
             # Exception messages can contain the PIN or charger address.
             _LOGGER.error(
@@ -769,6 +771,39 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             self._async_schedule_restore_reload()
                     else:
                         await self._async_restore_connection(entry, runtime)
+
+    async def _async_test_bluetooth_candidate(
+        self, address: str, connection: BesenConnectionState
+    ) -> str | None:
+        """Verify the candidate against the charger's known identity."""
+        _, serial = await _async_validate_input(
+            self.hass,
+            address=address,
+            pin=self._pending_data[CONF_PIN],
+            name=self._pending_data.get(CONF_NAME),
+            connection=connection,
+        )
+        if (expected := self._pending_data.get(CONF_SERIAL)) and serial != expected:
+            return "wrong_device" if serial else "cannot_connect"
+        if serial:
+            self._pending_data[CONF_SERIAL] = serial
+        return None
+
+    async def _async_reauth_over_bluetooth(
+        self, address: str, connection: BesenConnectionState
+    ) -> str | None:
+        """Verify a replacement PIN while the preferred LAN route is offline."""
+        try:
+            await connection.async_cleanup()
+            return await self._async_test_bluetooth_candidate(address, connection)
+        except _AlreadyConfigured:
+            return "already_configured"
+        except InvalidAuth:
+            return "invalid_auth"
+        except NoConnectablePath:
+            return "no_connectable_path"
+        except CannotConnect, CommandFailed, TimeoutError:
+            return "cannot_connect"
 
     async def _async_wait_for_wifi_capabilities(self, client: BesenClient) -> None:
         """Wait for the version response that describes the Wi-Fi payload."""
