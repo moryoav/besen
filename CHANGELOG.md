@@ -8,6 +8,13 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02 (Besen Local)
+
+### Changed
+
+- Put Marketplace search first in the installation guide and kept the direct repository link for custom installs.
+- Documented the shared EVSEMaster LAN port and how to use Besen Local over Bluetooth for another charger on the same Home Assistant host.
+
 ## [1.2.0] - 2026-12-02 (Besen Local)
 
 ### Changed
