@@ -27,6 +27,7 @@ from .lan import async_release_udp_hub
 
 if TYPE_CHECKING:
     from . import BesenConfigEntry
+    from .connection import BesenConnection
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -163,7 +164,7 @@ class BesenCoordinator(DataUpdateCoordinator[BesenData]):
         self,
         hass: HomeAssistant,
         config_entry: BesenConfigEntry,
-        client: BesenClient,
+        client: BesenClient | BesenConnection,
         *,
         uses_lan: bool = False,
     ) -> None:
@@ -192,7 +193,7 @@ class BesenCoordinator(DataUpdateCoordinator[BesenData]):
             try:
                 await self.client.async_start()
                 self._async_validate_identity()
-            except Exception:
+            except Exception, asyncio.CancelledError:
                 if self._remove_listener is not None:
                     self._remove_listener()
                     self._remove_listener = None

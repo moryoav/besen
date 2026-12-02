@@ -106,7 +106,7 @@ If the charger is not on Wi-Fi yet, select **Set up Wi-Fi** during Bluetooth set
 
 Allow inbound UDP **28376** to Home Assistant and outbound UDP to the charger, normally **7248**. A DHCP reservation is recommended. Container networking, VLANs and firewalls must allow replies and charger announcements to reach Home Assistant. See [LAN setup and troubleshooting](docs/lan.md).
 
-Each charger uses the selected transport only. A LAN outage makes its entities unavailable while LAN reconnects. Switching to Bluetooth is manual in this release.
+Each charger uses one active connection at a time. If LAN goes down and the charger has a saved Bluetooth address, Besen can switch to Bluetooth through a reachable adapter or proxy. It returns to LAN when it verifies the connection again. Entries added directly over LAN keep retrying LAN.
 
 ## Features
 

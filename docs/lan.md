@@ -35,8 +35,10 @@ The charger protocol does not encrypt its UDP messages. Use a trusted local netw
 
 ## Connection failures
 
-During a LAN outage, entities become unavailable and LAN reconnects automatically. This release keeps the selected transport; use Reconfigure to switch to Bluetooth manually. Charging commands are never replayed automatically after a disconnect.
+During a LAN outage, Besen gives LAN time to reconnect first. If the charger has a saved Bluetooth address and is reachable through a local adapter or proxy, Besen releases LAN and switches to Bluetooth. It reconnects to LAN when it can verify fresh charger data there again. Entries added directly over LAN keep retrying LAN.
 
-A network timeout does not request a new PIN. If the charger explicitly rejects its saved PIN, follow Home Assistant's reauthentication prompt and enter the current PIN. The replacement is checked over the selected transport before the existing entry is updated.
+Entities can briefly become unavailable during the switch. Their identities and settings stay the same. Send a new command after the charger is reachable if a previous command failed.
+
+A network timeout does not request a new PIN. If the charger rejects its saved PIN, follow Home Assistant's reauthentication prompt and enter the current PIN. Home Assistant checks the new PIN over the selected transport first. If LAN is unavailable, it can verify the PIN over Bluetooth when the charger has a saved Bluetooth address.
 
 If setup cannot be verified, check the charger address, Wi-Fi association, PIN and UDP routing. Confirm that no phone app or other client is holding the charger connection. The previous saved connection is kept when a reconfiguration check fails.

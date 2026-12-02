@@ -26,20 +26,20 @@
   },
   "development_overrides": {
     "__init__.py": {
-      "sha256": "43d8ca6ac1df52796a65e710cf0087edf44cf97ceeae7c217cf9115e969e98e8",
-      "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener."
+      "sha256": "fe087bc86b635ebfbb1c7a6bb3036b82e0c2529d3c4c1af8a50e73392852fc31",
+      "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener. Enable automatic fallback for LAN entries with a known Bluetooth address."
     },
     "config_flow.py": {
-      "sha256": "c9f724bf84e4b2ab13029eba64d0375cc9b3ef49ab90aa57605d2214cd98a5a4",
-      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure."
+      "sha256": "ca8ba40f3623b5cd87be59d15b3147377f17b8460a58be783102f9801157390f",
+      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure. Verify replacement PINs via Bluetooth when the preferred LAN connection is unavailable."
     },
     "const.py": {
       "sha256": "fb662a8fe17ef6dd21a82f58ac37cae2254abfde78d2ae78ac2518cbf134456e",
       "reason": "Name the LAN transport and charger serial configuration fields."
     },
     "coordinator.py": {
-      "sha256": "ab5e14db867e98568bc76c34e1e99a2524b7a98e787ec3e9b6f4394b6c75912e",
-      "reason": "Verify charger identity and uniqueness at startup, retain unfinished cleanup and serialize connection ownership across coordinator changes."
+      "sha256": "00a4855354e66931d55d9c3f2c07a99557bd6cb37d4656d2f772122413993af5",
+      "reason": "Verify charger identity and uniqueness at startup, retain unfinished cleanup and serialize connection ownership across coordinator changes. Coordinate the active client across transport handovers and release it during cancelled setup."
     },
     "diagnostics.py": {
       "sha256": "358cf4371121d69170e028805b841426b4dea8083b8e8cab4550bfcc9764143c",
@@ -64,8 +64,12 @@
   },
   "development_additions": {
     "lan.py": {
-      "sha256": "8c4760c2fd8b042797cfea08682a592ab1583c52889926ac22314ed5cd464456",
-      "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it."
+      "sha256": "1898988a27177e637831475d56edf220b49fe32e9a9556c416cd7ded6f78be7b",
+      "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it. Retain a listener reference during bind failures for entries that can fall back to Bluetooth."
+    },
+    "connection.py": {
+      "sha256": "943aa7bebdc93581dcf6adb56f686a52a2011c48b7c7d4106cbb925b431ff2c4",
+      "reason": "Verify and switch the only active charger session while preserving the configured preference."
     }
   }
 }
