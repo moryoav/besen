@@ -35,12 +35,16 @@ async def async_get_config_entry_diagnostics(
         return diagnostics
 
     data = coordinator.data
+    charge = asdict(data.charge)
+    # Session identifiers are private and can appear in newer library versions.
+    charge.pop("session_id", None)
+    charge.pop("session_started_by", None)
     # Raw command replies and exception messages can contain credentials or names.
     diagnostics["data"] = async_redact_data(
         {
             "info": asdict(data.info),
             "config": asdict(data.config),
-            "charge": asdict(data.charge),
+            "charge": charge,
             "available": data.available,
             "authenticated": data.authenticated,
             "auth_failed": data.auth_failed,

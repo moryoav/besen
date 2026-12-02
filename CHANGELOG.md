@@ -8,6 +8,16 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-02 (Besen Local)
+
+### Changed
+
+- Published `besen_local.zip` with each release so Marketplace installs and updates download the release asset.
+
+### Fixed
+
+- Excluded private session identifiers from diagnostic downloads with newer versions of the `besen` library.
+
 ## [1.0.0] - 2026-12-02 (Besen Local)
 
 ### Changed
