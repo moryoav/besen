@@ -14,6 +14,7 @@
       "lan_unverified": "Home Assistant could not verify the charger on Wi-Fi. Your Home Assistant connection settings were kept, but the charger may have joined the network. Check the network details and UDP access to Home Assistant.",
       "no_connectable_path": "No connectable Bluetooth path is available for this charger.",
       "unknown": "[%key:common::config_flow::error::unknown%]",
+      "wifi_capabilities_unknown": "The charger did not report its Wi-Fi capabilities. Reconnect over Bluetooth and try again.",
       "wifi_no_ack": "The charger did not confirm receipt of the Wi-Fi settings.",
       "wrong_device": "This is a different charger. Check that you are connecting to the charger already configured in this entry."
     },

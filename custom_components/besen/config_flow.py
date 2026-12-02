@@ -13,6 +13,7 @@ from besen.exceptions import (
     InvalidAuth,
     NoConnectablePath,
 )
+from besen.models import BesenData
 from besen.udp import BesenUdpClient
 import probatio
 
@@ -60,6 +61,7 @@ CONF_SETUP_WIFI = "setup_wifi"
 CONF_SSID = "ssid"
 CONF_USE_LAN = "use_lan"
 WIFI_COMMIT_DELAY = 5
+WIFI_CAPABILITY_TIMEOUT = 8
 
 
 class _AlreadyConfigured(Exception):
@@ -174,6 +176,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._operation_task: asyncio.Task[None] | None = None
         self._operation_error: str | None = None
         self._operation_step = "lan"
+        self._wifi_use_lan = True
         self._removed = False
         self._connection: BesenConnectionState | None = None
 
@@ -415,11 +418,10 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Collect network credentials for a single provisioning attempt."""
         if user_input is None:
             return self._wifi_form({})
+        self._wifi_use_lan = user_input.get(CONF_USE_LAN, True)
         self._operation_step = "wifi"
         return await self._start_operation(
-            TRANSPORT_LAN
-            if user_input.get(CONF_USE_LAN, True)
-            else TRANSPORT_BLUETOOTH,
+            TRANSPORT_LAN if self._wifi_use_lan else TRANSPORT_BLUETOOTH,
             (user_input[CONF_SSID], user_input[CONF_PASSWORD]),
         )
 
@@ -431,7 +433,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 {
                     probatio.Required(CONF_SSID): str,
                     probatio.Required(CONF_PASSWORD): PIN_SCHEMA,
-                    probatio.Optional(CONF_USE_LAN, default=True): bool,
+                    probatio.Optional(CONF_USE_LAN, default=self._wifi_use_lan): bool,
                 }
             ),
             errors=errors,
@@ -583,6 +585,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 acquired_hub = True
                 connection.async_set_cleanup(cleanup_candidate)
                 expected_serial = self._pending_data.get(CONF_SERIAL)
+                previous_endpoint: tuple[str, int] | None = None
                 if credentials is not None:
 
                     def ble_device_provider() -> BLEDevice | None:
@@ -617,6 +620,12 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         self._operation_error = "already_configured"
                         return
                     expected_serial = serial
+                    previous_endpoint = hub.discovered.get(serial)
+                    try:
+                        await self._async_wait_for_wifi_capabilities(provisioner)
+                    except TimeoutError:
+                        self._operation_error = "wifi_capabilities_unknown"
+                        return
                     try:
                         await provisioner.async_configure_wifi(*credentials)
                     except ValueError:
@@ -645,8 +654,14 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     sync_clock=False,
                 )
                 if credentials is not None:
+                    assert expected_serial is not None
                     # Association can continue after the BLE acknowledgement.
                     for attempt in range(3):
+                        # Ignore the old endpoint so it cannot prevent discovery.
+                        if hub.discovered.get(expected_serial) == previous_endpoint:
+                            hub.discovered.pop(expected_serial, None)
+                        if attempt:
+                            candidate.host = None
                         try:
                             await candidate.async_start()
                         except CannotConnect:
@@ -722,6 +737,24 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             self._async_schedule_restore_reload()
                     else:
                         await self._async_restore_connection(entry, runtime)
+
+    async def _async_wait_for_wifi_capabilities(self, client: BesenClient) -> None:
+        """Wait for the version response that describes the Wi-Fi payload."""
+        if client.state.info.feature is not None:
+            return
+        received = asyncio.Event()
+
+        def update(data: BesenData) -> None:
+            if data.info.feature is not None:
+                received.set()
+
+        remove = client.add_listener(update)
+        try:
+            async with asyncio.timeout(WIFI_CAPABILITY_TIMEOUT):
+                await client.async_refresh_config()
+                await received.wait()
+        finally:
+            remove()
 
     async def _async_restore_connection(
         self, entry: BesenConfigEntry, runtime: BesenCoordinator

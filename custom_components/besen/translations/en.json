@@ -17,6 +17,7 @@
             "identity_unknown": "Connect this charger over Bluetooth once so Home Assistant can verify its serial before switching to LAN.",
             "wrong_device": "This is a different charger. Check that you are connecting to the charger already configured in this entry.",
             "invalid_wifi": "The network name or password is unsupported by this charger.",
+            "wifi_capabilities_unknown": "The charger did not report its Wi-Fi capabilities. Reconnect over Bluetooth and try again.",
             "wifi_no_ack": "The charger did not confirm receipt of the Wi-Fi settings.",
             "lan_unverified": "Home Assistant could not verify the charger on Wi-Fi. Your Home Assistant connection settings were kept, but the charger may have joined the network. Check the network details and UDP access to Home Assistant."
         },

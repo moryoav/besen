@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from besen.client import BesenClient
 from besen.exceptions import CannotConnect, InvalidAuth
 from besen.udp import BesenUdpClient
+from probatio import to_field_list
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -29,7 +30,11 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 
 from custom_components.besen.config_flow import CONF_SSID, BesenConfigFlow
 from custom_components.besen.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
@@ -47,12 +52,13 @@ from .conftest import (
 
 SERIAL = "8949281891483449"
 HOST = "192.0.2.10"
+WIFI_FEATURE = 1490681806
 
 
 @pytest.fixture(autouse=True)
 def hub() -> Generator[Mock]:
     """Keep setup tests independent of the host's network."""
-    hub = Mock(async_start=AsyncMock(), async_stop=AsyncMock())
+    hub = Mock(async_start=AsyncMock(), async_stop=AsyncMock(), discovered={})
     with patch("custom_components.besen.lan.BesenUdpHub", return_value=hub):
         yield hub
 
@@ -125,8 +131,20 @@ async def test_wifi_from_bluetooth_setup(
 ) -> None:
     """Verify the same charger over UDP before saving, without storing credentials."""
     mock_besen_client.state = charger_state().updated(
-        info=charger_state().info.updated(serial=SERIAL)
+        info=charger_state().info.updated(serial=SERIAL, feature=None)
     )
+    capability_state = mock_besen_client.state.updated(
+        info=mock_besen_client.state.info.updated(feature=WIFI_FEATURE)
+    )
+
+    async def refresh_configuration() -> None:
+        hass.loop.call_soon(publish_besen_state, mock_besen_client, capability_state)
+
+    async def configure_wifi(ssid: str, password: str) -> None:
+        assert mock_besen_client.state.info.feature == WIFI_FEATURE
+
+    mock_besen_client.async_refresh_config.side_effect = refresh_configuration
+    mock_besen_client.async_configure_wifi.side_effect = configure_wifi
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=FAKE_SERVICE_INFO
     )
@@ -178,6 +196,9 @@ async def test_failed_wifi_reconfigure_preserves_entry(
             info=charger_state().info.updated(serial=SERIAL)
         )
     else:
+        mock_besen_client.state = mock_besen_client.state.updated(
+            info=mock_besen_client.state.info.updated(feature=WIFI_FEATURE)
+        )
         udp_client.async_wait_for_status.side_effect = TimeoutError
     await hass.async_block_till_done()
     result = await hass.config_entries.flow.async_init(
@@ -190,7 +211,11 @@ async def test_failed_wifi_reconfigure_preserves_entry(
     with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_SSID: "Test network", CONF_PASSWORD: "test-password"},
+            {
+                CONF_SSID: "Test network",
+                CONF_PASSWORD: "test-password",
+                "use_lan": False,
+            },
         )
         await hass.async_block_till_done()
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
@@ -199,11 +224,62 @@ async def test_failed_wifi_reconfigure_preserves_entry(
         "base": "wrong_device" if wrong_serial else "lan_unverified"
     }
     assert mock_config_entry.data == old_data
+    fields = {
+        field["name"]: field
+        for field in to_field_list(
+            result["data_schema"], custom_serializer=cv.custom_serializer
+        )
+    }
+    assert fields["use_lan"]["default"] is False
+    assert "default" not in fields[CONF_PASSWORD]
+    assert "default" not in fields[CONF_SSID]
     assert mock_besen_client.async_start.await_count == 3
     assert mock_besen_client.async_configure_wifi.await_count == (
         0 if wrong_serial else 1
     )
     hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_wifi_rediscovers_charger_after_old_endpoint_times_out(
+    hass: HomeAssistant, mock_besen_client: Mock, udp_client: Mock, hub: Mock
+) -> None:
+    """Wi-Fi verification retries discovery instead of sticking to an old IP."""
+    old_host = "192.0.2.99"
+    old_endpoint = (old_host, 7248)
+    hub.discovered[SERIAL] = old_endpoint
+    udp_client.host = None
+    mock_besen_client.state = charger_state().updated(
+        info=charger_state().info.updated(serial=SERIAL, feature=WIFI_FEATURE)
+    )
+
+    async def discover() -> None:
+        assert SERIAL not in hub.discovered
+        assert udp_client.host is None
+        if udp_client.async_start.await_count == 1:
+            hub.discovered[SERIAL] = old_endpoint
+            udp_client.host = old_host
+            raise CannotConnect("Old endpoint timed out")
+        hub.discovered[SERIAL] = (HOST, 7248)
+        udp_client.host = HOST
+
+    udp_client.async_start.side_effect = discover
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=FAKE_SERVICE_INFO
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
+    )
+    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_SSID: "New network", CONF_PASSWORD: "test-password"},
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HOST] == HOST
+    assert udp_client.async_start.await_count == 2
 
 
 async def test_lan_switch_preserves_entry_and_entities(
