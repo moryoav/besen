@@ -109,7 +109,9 @@ class BesenConnection:
                 if record is not None and record not in self._session_records:
                     self._session_records.append(record)
         last_session = self._session_records[-1] if self._session_records else None
-        self._publish(data.updated(last_session=last_session))
+        if data.last_session != last_session:
+            data = data.updated(last_session=last_session)
+        self._publish(data)
 
     def _update(self, client: BesenClient, data: BesenData) -> None:
         if client is not self._active or self._connecting or self._stopping:

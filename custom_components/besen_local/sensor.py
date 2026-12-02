@@ -131,6 +131,7 @@ SESSION_STOP_REASONS: Final = {
     30: "maximum_duration_reached",
     31: "maximum_energy_reached",
     32: "maximum_cost_reached",
+    255: "power_failure",
 }
 
 
@@ -261,7 +262,7 @@ SENSOR_DESCRIPTIONS: tuple[BesenSensorEntityDescription, ...] = (
         key="last_session_stop_reason",
         translation_key="last_session_stop_reason",
         device_class=SensorDeviceClass.ENUM,
-        options=[*SESSION_STOP_REASONS.values(), "unrecognized"],
+        options=[*dict.fromkeys(SESSION_STOP_REASONS.values()), "unrecognized"],
         value_fn=_session_stop_reason,
         attributes_fn=_last_session_attributes,
     ),

@@ -63,7 +63,7 @@
     },
     "sensor.py": {
       "reason": "Add the Active connection diagnostic sensor. Expose the last observed session stop reason and reported session metadata.",
-      "sha256": "75a2475a1780748a3591d449a58816923b9766caa027463ecaeb02a927362d9d"
+      "sha256": "5c47b4fcb92221331c4e5c74c711b8fa672708d6e58bb3bfb86096e162fa0b4e"
     },
     "strings.json": {
       "sha256": "ad59c2b5e7615179b05bb2a2c8bb3a7ebd9478c848c35d2d4409540aa94e88bf",
@@ -76,7 +76,7 @@
       "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it. Retain a listener reference during bind failures for entries that can fall back to Bluetooth."
     },
     "connection.py": {
-      "sha256": "616f1256d57bd650ea96fbe8ff4c4a787278f075c806e2d6ea47f00afccaece7",
+      "sha256": "19946b133314c8ac3234fc5ac77c1f079813eeb72f7b04a4b98e5afb3b83251e",
       "reason": "Verify and switch the only active charger session while preserving the configured preference. Retain the last observed session end across handovers."
     }
   }

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import json
 from unittest.mock import Mock
 
-from besen.const import STOP_REASON
+from besen.const import SESSION_RECORD_STOP_REASON
 from besen.models import ChargeStatus, SessionRecord
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -33,6 +33,7 @@ ENDED = STARTED + timedelta(seconds=6)
         (17, "cable_unplugged"),
         (24, "stopped_by_button"),
         (99, "unrecognized"),
+        (255, "power_failure"),
     ],
 )
 async def test_visible_stop_reason(
@@ -181,4 +182,4 @@ async def test_session_diagnostics_redact_all_identifiers(
 def test_known_stop_reasons_have_stable_options() -> None:
     """Known library reasons do not silently become unrecognized in HA."""
 
-    assert SESSION_STOP_REASONS.keys() == STOP_REASON.keys()
+    assert SESSION_STOP_REASONS.keys() == SESSION_RECORD_STOP_REASON.keys()
