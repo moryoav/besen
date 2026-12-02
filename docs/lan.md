@@ -4,15 +4,15 @@ The custom integration can use local UDP messages for the same entities and cont
 
 ## Connect the charger to Wi-Fi
 
-Select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a saved Bluetooth address. Enter your 2.4 GHz network name and password. Home Assistant sends them over Bluetooth and verifies authenticated LAN status and a heartbeat before saving the connection choice. It does not store the network name or password in the entry.
+Select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a saved Bluetooth address. Enter your 2.4 GHz network name and password. Home Assistant sends them over Bluetooth without storing the network name or password in the entry. If you select **Use LAN after setup**, confirm the charger's IP address or hostname on the next screen. Look for its address in your router's connected devices. Home Assistant verifies authenticated LAN status and a heartbeat before saving the connection.
 
-Clear **Use LAN after setup** to continue controlling the charger over Bluetooth. If verification fails, Home Assistant keeps the saved connection settings. The charger may already have applied the new Wi-Fi credentials. Check that it joined the network and can reach Home Assistant over UDP before retrying.
+Clear **Use LAN after setup** or select **Use Bluetooth instead** on the address form to finish with Bluetooth control. If verification fails, Home Assistant keeps the saved connection settings. The charger may already have applied the new Wi-Fi credentials. Check that it joined the network and can reach Home Assistant over UDP before retrying.
 
 ## Add a charger
 
 Open **Settings** > **Devices & services** > **Add integration** > **Besen Local**. Enter the charger's IP address or hostname and its 6-digit PIN. Leave the Bluetooth device field empty when setting up LAN. The PIN is the one configured on the charger and used for Bluetooth access.
 
-Home Assistant verifies login, current status and a heartbeat before adding the entry. The charger serial identifies it across IP address changes. A second entry for the same serial is rejected.
+Home Assistant verifies login, current status and a heartbeat before adding the entry. Home Assistant uses the charger serial to prevent duplicate entries.
 
 ## Switch an existing charger
 
@@ -26,10 +26,10 @@ Use **Reconfigure** > **Use Bluetooth** to switch back. This requires a saved Bl
 
 - Allow inbound UDP **28376** to the Home Assistant host. Chargers send replies, status and announcements to this port.
 - Allow outbound UDP from Home Assistant to the charger, normally **7248**. The integration learns the current command port from charger messages.
-- Use a DHCP reservation where possible. Announcements can update a known charger's address, but must reach Home Assistant for this to work.
+- Use a DHCP reservation or a hostname Home Assistant can resolve. Home Assistant resolves the configured hostname when reconnecting. If you configured an IP address and it changes, update it through **Reconfigure** > **Use LAN**.
 - With containers, use networking that delivers UDP replies and announcements to Home Assistant. Check port mapping, host firewalls and VLAN routing if setup times out. The charger's mobile app and other LAN clients must release their connection first.
 
-One listener serves all configured LAN chargers and concurrent setup flows. It routes messages by serial and closes after its final user unloads. Bluetooth-only entries do not open the UDP listener.
+One listener serves all configured LAN chargers and concurrent setup flows. It routes messages by address and serial and closes after its final user unloads. Bluetooth-only entries do not open the UDP listener.
 
 The charger protocol does not encrypt its UDP messages. Use a trusted local network and keep these ports off the public internet.
 

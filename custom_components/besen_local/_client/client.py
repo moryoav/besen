@@ -57,6 +57,7 @@ from .protocol import (
     build_command,
     device_name_bytes,
     generate_charge_id,
+    shanghai_adjusted_timestamp,
     timestamp_bytes,
 )
 from .wifi import wifi_payload
@@ -80,11 +81,12 @@ def _validate_start(start: datetime | None) -> None:
         return
     if start.utcoffset() is None:
         raise ValueError("The start time must be timezone-aware")
-    delay = start - datetime.now(UTC)
-    if delay <= timedelta(0):
-        raise ValueError("The start time must be in the future")
+    now = datetime.now(UTC)
+    delay = start - now
     if delay > MAX_START_DELAY:
         raise ValueError("The start time must be at most 24 hours ahead")
+    if delay <= timedelta(0) or shanghai_adjusted_timestamp(start) <= now.timestamp():
+        raise ValueError("The start time must be in the future")
 
 
 class BesenClient:
@@ -108,7 +110,7 @@ class BesenClient:
         self._name = advertised_name or address
         self._client: BleakClientWithServiceCache | None = None
         self._characteristics: CharacteristicPair | None = None
-        self._assembler = PacketAssembler()
+        self._assembler = PacketAssembler(logger=self._logger)
         self._listeners: set[StateListener] = set()
         self._connect_lock = asyncio.Lock()
         self._command_lock = asyncio.Lock()
@@ -289,6 +291,7 @@ class BesenClient:
                         payload,
                         name="charge_start",
                         start_response=response,
+                        scheduled_start=start,
                     )
                     values = await response
             except TimeoutError as err:
@@ -400,12 +403,16 @@ class BesenClient:
     async def async_set_device_name(self, name: str) -> None:
         """Set the charger's advertised name."""
 
-        clean_name = name.strip()
+        clean_name = name.strip(" ")
         if not clean_name:
             raise CommandFailed("Device name cannot be empty")
+        try:
+            encoded_name = device_name_bytes(clean_name)
+        except ValueError as err:
+            raise CommandFailed(str(err)) from err
         await self._send_command(
             33032,
-            [1, device_name_bytes(clean_name)],
+            [1, encoded_name],
             name="set_device_name",
         )
         await self._send_command(33032, [2, 0], name="get_device_name")
@@ -478,6 +485,7 @@ class BesenClient:
             self._auth_failed = False
             self._connection_error = None
             self._received_any_packet = False
+            self._status_received.clear()
             await self._connect_once()
             timed_out = False
             try:
@@ -553,7 +561,7 @@ class BesenClient:
             raise CannotConnect("No connectable Bluetooth path is available")
 
         await self._disconnect_client()
-        self._assembler = PacketAssembler()
+        self._assembler = PacketAssembler(logger=self._logger)
         self._login_request_sent = False
         self._last_login_request = None
         self._login_confirm_sent = False
@@ -762,12 +770,7 @@ class BesenClient:
         if generation is not None and generation != self._connection_generation:
             return
         self._last_message = time.monotonic()
-        try:
-            packets = self._assembler.feed(data)
-        except ProtocolError as err:
-            self._logger.debug("Dropping invalid packet: %s", err)
-            return
-        for packet in packets:
+        for packet in self._assembler.feed(data):
             self._received_any_packet = True
             task = asyncio.create_task(
                 self._async_handle_packet(
@@ -875,7 +878,10 @@ class BesenClient:
                     "has sent a login request"
                 )
                 return
-            if self._state.authenticated or self._login_confirm_sent:
+            if self._state.authenticated:
+                await self._async_authenticated_login_report()
+                return
+            if self._login_confirm_sent:
                 return
             self._login_confirm_sent = True
             try:
@@ -886,6 +892,7 @@ class BesenClient:
             await self.async_refresh_config()
             self._set_state(available=True, authenticated=True, last_error=None)
             self._ready_event.set()
+            await self._async_authenticated_login_report()
             return
 
         if command == 3:
@@ -952,6 +959,9 @@ class BesenClient:
             if values.get("stop_result") not in (None, STOP_REASON.get(11)):
                 self._logger.debug("Charge stop response: %s", values)
 
+    async def _async_authenticated_login_report(self) -> None:
+        """Handle a valid login report after authentication."""
+
     async def _send_login_request(self) -> None:
         """Send login request."""
 
@@ -989,6 +999,7 @@ class BesenClient:
         *,
         name: str,
         start_response: asyncio.Future[dict[str, Any] | None] | None = None,
+        scheduled_start: datetime | None = None,
     ) -> None:
         """Build and send a command packet."""
 
@@ -1004,6 +1015,7 @@ class BesenClient:
             if start_response is not None:
                 if self._stopping or not self._state.authenticated:
                     raise CommandFailed("Charger is not authenticated")
+                _validate_start(scheduled_start)
                 self._charge_start_response = start_response
                 # Reply connector IDs are independent of the request phase selector.
                 self._charge_start_line_id = self._state.charge.line_id
@@ -1189,11 +1201,16 @@ class BesenClient:
                         values["scheduled_start"],
                         values["charging_time_limit"],
                     )
+                elif data[1] in (12, 13, 15, 17):
+                    self._ended_schedule_sessions.add(session)
+                    # A clock correction can reverse the order of setup timestamps.
+                    # Only an identified completion or a live state change can
+                    # retire the active schedule.
+                    if self._schedule_session in (None, session):
+                        self._schedule_values = (None, None)
+                        self._schedule_session = None
                 else:
                     self._schedule_values = (None, None)
-                    if data[1] in (12, 13, 15, 17):
-                        self._ended_schedule_sessions.add(session)
-                        self._schedule_session = None
 
         scheduled_start, charging_time_limit = (
             self._schedule_values

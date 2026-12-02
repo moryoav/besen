@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import datetime
 import logging
+import socket
 import time
 from typing import Literal
 
@@ -235,6 +236,27 @@ class BesenConnection:
             await self._activate(self._factory(), "bluetooth")
         self._set_retry_deadlines()
 
+    async def _lan_announcement_matches(self, now: float) -> bool:
+        """Use a fresh announcement only if LAN would connect to its address."""
+        serial = self._expected_serial or ""
+        last_seen = self.primary.hub.last_seen.get(serial, 0.0)
+        if last_seen <= self._lan_failed_at or now - last_seen >= MIN_BLUETOOTH_DWELL:
+            return False
+        endpoint = self.primary.hub.discovered.get(serial)
+        host = self.primary.host
+        if endpoint is None or not host:
+            return False
+        if endpoint[0] == host:
+            return True
+        try:
+            async with asyncio.timeout(2):
+                addresses = await asyncio.get_running_loop().getaddrinfo(
+                    host, None, family=socket.AF_INET, type=socket.SOCK_DGRAM
+                )
+        except OSError, TimeoutError:
+            return False
+        return bool(addresses) and addresses[0][4][0] == endpoint[0]
+
     async def _tick(self) -> None:
         now = time.monotonic()
         connection = self.active_connection
@@ -266,13 +288,9 @@ class BesenConnection:
             return
         if connection == "bluetooth":
             self._unhealthy_since = None
-            last_seen = self.primary.hub.last_seen.get(self._expected_serial or "", 0.0)
-            recovered = (
-                last_seen > self._lan_failed_at
-                and now - last_seen < MIN_BLUETOOTH_DWELL
-            )
             if now < self._next_lan_trial or (
-                not recovered and now < self._forced_lan_trial
+                now < self._forced_lan_trial
+                and not await self._lan_announcement_matches(now)
             ):
                 return
         elif now < self._next_lan_trial:

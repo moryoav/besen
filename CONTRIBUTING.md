@@ -17,8 +17,8 @@ publish Marketplace releases and must match the integration manifest. Update
 The library was developed here until 0.4.8, so the older `library-vX.Y.Z` tags and
 releases remain in this repository. Newer library versions are released from
 moryoav/py-besen. Besen Local bundles the unmodified `src/besen` package from
-[py-besen v0.7.0](https://github.com/moryoav/py-besen/releases/tag/v0.7.0)
-at commit `ce301bcd01a02c59e1366444983eb0e200be0d6c` under
+[py-besen v0.8.0](https://github.com/moryoav/py-besen/releases/tag/v0.8.0)
+at commit `024dcd6190fb947386713a369d2a746b4ee547c5` under
 `custom_components/besen_local/_client`, along with the MIT license and
 notices. To update it, replace that copy from a tagged library release, refresh
 this reference and the bundled file checksums in `core-baseline.json`, and run

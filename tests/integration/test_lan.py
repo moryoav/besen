@@ -138,7 +138,7 @@ async def test_wifi_from_bluetooth_setup(
     udp_client: Mock,
     use_lan: bool,
 ) -> None:
-    """Verify the same charger over UDP before saving, without storing credentials."""
+    """Provision Wi-Fi and verify LAN only after the address is confirmed."""
     mock_besen_client.state = charger_state().updated(
         info=charger_state().info.updated(serial=SERIAL, feature=None)
     )
@@ -173,18 +173,100 @@ async def test_wifi_from_bluetooth_setup(
         assert result["type"] is FlowResultType.SHOW_PROGRESS
         await hass.async_block_till_done()
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    udp_client.async_start.assert_not_awaited()
+    if use_lan:
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == "lan"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: HOST, CONF_PIN: FIXTURE_PIN}
+        )
+        assert result["type"] is FlowResultType.SHOW_PROGRESS
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_ADDRESS] == FIXTURE_ADDRESS
     assert result["data"][CONF_SERIAL] == SERIAL
-    assert result["data"][CONF_HOST] == HOST
+    assert result["data"].get(CONF_HOST) == (HOST if use_lan else None)
     assert result["data"][CONF_TRANSPORT] == ("lan" if use_lan else "bluetooth")
     assert CONF_SSID not in result["data"]
     assert CONF_PASSWORD not in result["data"]
     mock_besen_client.async_configure_wifi.assert_awaited_once_with(
         "Test network", "test-password"
     )
-    udp_client.async_wait_for_status.assert_awaited_once()
-    udp_client.async_wait_for_heartbeat.assert_awaited_once()
+    assert udp_client.async_wait_for_status.await_count == int(use_lan)
+    assert udp_client.async_wait_for_heartbeat.await_count == int(use_lan)
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+@pytest.mark.parametrize("lan_failure", [None, "pin", "cleanup"])
+async def test_wifi_can_finish_with_verified_bluetooth(
+    hass: HomeAssistant,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    lan_failure: str | None,
+) -> None:
+    """Finish the same setup with its verified PIN, even after a failed LAN try."""
+    state = charger_state()
+    mock_besen_client.state = state.updated(
+        info=state.info.updated(serial=SERIAL, feature=WIFI_FEATURE)
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=FAKE_SERVICE_INFO
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
+    )
+    with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_SSID: "Test network", CONF_PASSWORD: "test-password"},
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["step_id"] == "lan"
+    fields = {
+        field["name"]: field
+        for field in to_field_list(
+            result["data_schema"], custom_serializer=cv.custom_serializer
+        )
+    }
+    assert not fields[CONF_HOST].get("required", False)
+    if lan_failure:
+        udp_client.async_start.side_effect = InvalidAuth("Wrong PIN")
+        if lan_failure == "cleanup":
+            udp_client.async_stop.side_effect = [
+                CannotConnect("Release failed"),
+                CannotConnect("Release still pending"),
+                None,
+            ]
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: HOST, CONF_PIN: "654321"}
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+        assert result["errors"] == {
+            "base": "cannot_connect" if lan_failure == "cleanup" else "invalid_auth"
+        }
+        udp_client.async_stop.assert_awaited_once()
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"use_bluetooth_instead": True}
+    )
+    if lan_failure == "cleanup":
+        assert result["step_id"] == "lan"
+        assert result["errors"] == {"base": "cannot_connect"}
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"use_bluetooth_instead": True}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_ADDRESS] == FIXTURE_ADDRESS
+    assert result["data"][CONF_SERIAL] == SERIAL
+    assert result["data"][CONF_PIN] == FIXTURE_PIN
+    assert result["data"][CONF_TRANSPORT] == "bluetooth"
+    assert CONF_HOST not in result["data"]
+    assert CONF_SSID not in result["data"]
+    assert CONF_PASSWORD not in result["data"]
+    assert udp_client.async_start.await_count == int(lan_failure is not None)
 
 
 @pytest.mark.parametrize("wrong_serial", [False, True])
@@ -223,26 +305,36 @@ async def test_failed_wifi_reconfigure_preserves_entry(
             {
                 CONF_SSID: "Test network",
                 CONF_PASSWORD: "test-password",
-                "use_lan": False,
+                "use_lan": not wrong_serial,
             },
         )
         await hass.async_block_till_done()
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
-    assert result["step_id"] == "wifi"
-    assert result["errors"] == {
-        "base": "wrong_device" if wrong_serial else "lan_unverified"
-    }
     assert mock_config_entry.data == old_data
-    fields = {
-        field["name"]: field
-        for field in to_field_list(
-            result["data_schema"], custom_serializer=cv.custom_serializer
+    udp_client.async_start.assert_not_awaited()
+    if wrong_serial:
+        assert result["step_id"] == "wifi"
+        assert result["errors"] == {"base": "wrong_device"}
+        fields = {
+            field["name"]: field
+            for field in to_field_list(
+                result["data_schema"], custom_serializer=cv.custom_serializer
+            )
+        }
+        assert fields["use_lan"]["default"] is False
+        assert "default" not in fields[CONF_PASSWORD]
+        assert "default" not in fields[CONF_SSID]
+    else:
+        assert result["step_id"] == "lan"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: HOST, CONF_PIN: FIXTURE_PIN}
         )
-    }
-    assert fields["use_lan"]["default"] is False
-    assert "default" not in fields[CONF_PASSWORD]
-    assert "default" not in fields[CONF_SSID]
-    assert mock_besen_client.async_start.await_count == 3
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+        assert result["step_id"] == "lan"
+        assert result["errors"] == {"base": "lan_unverified"}
+        assert mock_config_entry.data == old_data
+    assert mock_besen_client.async_start.await_count == (3 if wrong_serial else 4)
     assert mock_besen_client.async_configure_wifi.await_count == (
         0 if wrong_serial else 1
     )
@@ -250,90 +342,37 @@ async def test_failed_wifi_reconfigure_preserves_entry(
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
-@pytest.mark.parametrize("discovery_attempt", [2, 3])
-async def test_wifi_rediscovers_charger_after_old_endpoint_times_out(
+@pytest.mark.parametrize("update_host", [False, True])
+async def test_wifi_reconfigure_confirms_the_lan_host(
     hass: HomeAssistant,
     mock_besen_client: Mock,
     udp_client: Mock,
     hub: Mock,
-    discovery_attempt: int,
+    update_host: bool,
 ) -> None:
-    """Wi-Fi verification retries discovery instead of sticking to an old IP."""
+    """Only the submitted address can start a LAN session after provisioning."""
     old_host = "192.0.2.99"
-    old_endpoint = (old_host, 7248)
-    hub.discovered[SERIAL] = old_endpoint
-    udp_client.host = None
-    mock_besen_client.state = charger_state().updated(
-        info=charger_state().info.updated(serial=SERIAL, feature=WIFI_FEATURE)
-    )
-
-    async def discover() -> None:
-        assert SERIAL not in hub.discovered
-        assert udp_client.host is None
-        if udp_client.async_start.await_count < discovery_attempt:
-            hub.discovered[SERIAL] = old_endpoint
-            udp_client.host = old_host
-            raise CannotConnect("Old endpoint timed out")
-        hub.discovered[SERIAL] = (HOST, 7248)
-        udp_client.host = HOST
-
-    udp_client.async_start.side_effect = discover
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=FAKE_SERVICE_INFO
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
-    )
-    with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {CONF_SSID: "New network", CONF_PASSWORD: "test-password"},
-        )
-        await hass.async_block_till_done()
-        result = await hass.config_entries.flow.async_configure(result["flow_id"])
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_HOST] == HOST
-    assert udp_client.async_start.await_count == discovery_attempt
-
-
-@pytest.mark.usefixtures("mock_setup_entry")
-@pytest.mark.parametrize("cached_endpoint", [False, True])
-async def test_wifi_retains_lan_on_network_without_discovery(
-    hass: HomeAssistant,
-    mock_besen_client: Mock,
-    udp_client: Mock,
-    hub: Mock,
-    cached_endpoint: bool,
-) -> None:
-    """Fall back to direct UDP when discovery cannot traverse the network."""
-    endpoint = (HOST, 9000 if cached_endpoint else PROBE_PORT)
-    if cached_endpoint:
-        hub.discovered[SERIAL] = endpoint
+    confirmed_host = HOST if update_host else old_host
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
             CONF_ADDRESS: FIXTURE_ADDRESS,
-            CONF_HOST: HOST,
+            CONF_HOST: old_host,
             CONF_PIN: FIXTURE_PIN,
+            CONF_PORT: 9000,
             CONF_SERIAL: SERIAL,
             CONF_TRANSPORT: "lan",
         },
         unique_id=FIXTURE_ADDRESS,
     )
     entry.add_to_hass(hass)
-    udp_client.host = None
+    old_data = dict(entry.data)
+    hub.discovered[SERIAL] = ("192.0.2.77", 9750)
+    udp_client.host = confirmed_host
     mock_besen_client.state = charger_state().updated(
         info=charger_state().info.updated(serial=SERIAL, feature=WIFI_FEATURE)
     )
 
-    async def login() -> None:
-        assert SERIAL not in hub.discovered
-        if udp_client.async_start.await_count < 4:
-            assert udp_client.host is None
-            raise CannotConnect("Discovery unavailable")
-        assert (udp_client.host, udp_client.port) == endpoint
-
-    udp_client.async_start.side_effect = login
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
@@ -348,11 +387,33 @@ async def test_wifi_retains_lan_on_network_without_discovery(
         )
         await hass.async_block_till_done()
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["step_id"] == "lan"
+    assert entry.data == old_data
+    udp_client.async_start.assert_not_awaited()
+    fields = {
+        field["name"]: field
+        for field in to_field_list(
+            result["data_schema"], custom_serializer=cv.custom_serializer
+        )
+    }
+    assert fields[CONF_HOST]["default"] == old_host
+    with patch(
+        "custom_components.besen_local.config_flow.BesenUdpClient",
+        return_value=udp_client,
+    ) as make_udp:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: confirmed_host, CONF_PIN: FIXTURE_PIN}
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert make_udp.call_args.kwargs["host"] == confirmed_host
+    assert make_udp.call_args.kwargs["serial"] == SERIAL
     assert result["reason"] == "reconfigure_successful"
-    assert entry.data[CONF_HOST] == HOST
+    assert entry.data[CONF_HOST] == confirmed_host
+    assert entry.data[CONF_ADDRESS] == FIXTURE_ADDRESS
     assert entry.data[CONF_TRANSPORT] == "lan"
-    assert entry.data.get(CONF_PORT) == (9000 if cached_endpoint else None)
-    assert udp_client.async_start.await_count == 4
+    assert entry.data.get(CONF_PORT) == (None if update_host else 9000)
+    udp_client.async_start.assert_awaited_once()
     udp_client.async_wait_for_status.assert_awaited_once()
     udp_client.async_wait_for_heartbeat.assert_awaited_once()
 
@@ -472,8 +533,13 @@ async def test_lan_reauth_can_verify_pin_over_bluetooth(
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
+@pytest.mark.parametrize("configured_host", [HOST, "charger.example.test"])
 async def test_lan_reconfigure_recovers_default_udp_port(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry, udp_client: Mock, hub: Mock
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    udp_client: Mock,
+    hub: Mock,
+    configured_host: str,
 ) -> None:
     """Let Reconfigure recover when a charger returns to the default port."""
     flow = flow_for(hass, mock_config_entry)
@@ -482,30 +548,32 @@ async def test_lan_reconfigure_recovers_default_udp_port(
         data={
             **mock_config_entry.data,
             CONF_TRANSPORT: "lan",
-            CONF_HOST: HOST,
+            CONF_HOST: configured_host,
             CONF_SERIAL: SERIAL,
             CONF_PORT: 9000,
         },
     )
     await flow.async_step_reconfigure()
     hub.discovered[SERIAL] = (HOST, 9000)
+    udp_client.host = configured_host
 
     async def login() -> None:
         if udp_client.async_start.await_count == 1:
             assert udp_client.port == 9000
             raise CannotConnect("The saved port stopped responding")
         assert SERIAL not in hub.discovered
-        assert udp_client.host == HOST
+        assert udp_client.host == configured_host
         assert udp_client.port == PROBE_PORT
 
     udp_client.async_start.side_effect = login
-    await flow.async_step_lan({CONF_HOST: HOST, CONF_PIN: FIXTURE_PIN})
+    await flow.async_step_lan({CONF_HOST: configured_host, CONF_PIN: FIXTURE_PIN})
     await flow._operation_task
     assert (await flow.async_step_connect())[
         "type"
     ] is FlowResultType.SHOW_PROGRESS_DONE
     result = await flow.async_step_connection_done()
     assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data[CONF_HOST] == configured_host
     assert CONF_PORT not in mock_config_entry.data
     assert udp_client.async_start.await_count == 2
 

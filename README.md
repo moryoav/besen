@@ -77,7 +77,7 @@ Open **Settings** > **Devices & services** > **Add integration** > **Besen Local
 
 For an existing charger, open **Settings** > **Devices & services** > **Besen Local** > the entry's **⋮** menu > **Reconfigure** > **Use LAN**. Enter its IP address or hostname and the same 6-digit charger PIN. Home Assistant checks authenticated status and a heartbeat before saving the new connection. The existing entry, entities, history and automations are kept. Use **Reconfigure** > **Use Bluetooth** to switch back when a Bluetooth address is already saved.
 
-If the charger is not on Wi-Fi yet, select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a known Bluetooth address. Enter the 2.4 GHz network details. Besen sends these over Bluetooth, then verifies the same charger over LAN. The network details are not stored in Home Assistant.
+If the charger is not on Wi-Fi yet, select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a known Bluetooth address. Enter the 2.4 GHz network details. Besen sends these over Bluetooth. If you choose **Use LAN after setup**, confirm the charger's IP address or hostname on the next screen so Besen can verify the LAN connection. The network details are not stored in Home Assistant.
 
 Allow inbound UDP **28376** to Home Assistant and outbound UDP to the charger, normally **7248**. A DHCP reservation is recommended. Container networking, VLANs and firewalls must allow replies and charger announcements to reach Home Assistant. See [LAN setup and troubleshooting](docs/lan.md).
 
