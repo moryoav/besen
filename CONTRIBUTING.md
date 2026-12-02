@@ -20,8 +20,9 @@ moryoav/py-besen. Besen Local bundles the unmodified `src/besen` package from
 [py-besen v0.7.0](https://github.com/moryoav/py-besen/releases/tag/v0.7.0)
 at commit `ce301bcd01a02c59e1366444983eb0e200be0d6c` under
 `custom_components/besen_local/_client`, along with the MIT license and
-notices. To update it, replace that copy from a tagged library release,
-refresh this reference and run both projects' tests.
+notices. To update it, replace that copy from a tagged library release, refresh
+this reference and the bundled file checksums in `core-baseline.json`, and run
+both projects' tests.
 
 Validate compatibility changes with
 regression tests and available device captures, and state any outstanding

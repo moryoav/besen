@@ -59,9 +59,13 @@ def main() -> None:
         if actual != addition["sha256"]:
             raise SystemExit(f"Unexpected development addition content in {name}")
     allowed = {*baseline["files"], *additions, "migration.py", "py.typed", "LICENSE"}
-    unexpected = {
-        path.name for path in integration.iterdir() if path.is_file()
-    } - allowed
+    top_level = {path.name for path in integration.iterdir() if path.is_file()}
+    bundled = {
+        path.relative_to(integration).as_posix()
+        for path in (integration / "_client").rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+    unexpected = (top_level | bundled) - allowed
     if unexpected:
         raise SystemExit(f"Unexpected integration files: {sorted(unexpected)}")
     sys.stdout.write(
