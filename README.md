@@ -60,7 +60,7 @@ Open the repository with the button above and select **Install**.
 <details>
 <summary>Manual installation</summary>
 
-Download a release from [GitHub Releases][release-url]. Copy its `custom_components/besen_local` directory into your Home Assistant configuration directory as `/config/custom_components/besen_local`, then restart Home Assistant.
+Download `besen_local.zip` from [GitHub Releases][release-url]. Extract its contents into `/config/custom_components/besen_local`, with `manifest.json` directly in that directory. Restart Home Assistant.
 
 </details>
 <!-- ha-marketplace:exclude-end -->
