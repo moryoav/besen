@@ -42,8 +42,8 @@
       "reason": "Verify charger identity and uniqueness at startup, retain unfinished cleanup and serialize connection ownership across coordinator changes. Coordinate the active client across transport handovers and release it during cancelled setup. Report the actual connection for the diagnostic sensor."
     },
     "diagnostics.py": {
-      "sha256": "358cf4371121d69170e028805b841426b4dea8083b8e8cab4550bfcc9764143c",
-      "reason": "Redact the LAN host from diagnostics."
+      "sha256": "dd09fd93b263bbebb13b1bbd3776e92ffc5262452f687fdf89bf69b4cde0fc82",
+      "reason": "Redact the LAN host from diagnostics. Keep session identifiers out of diagnostics when using newer library versions."
     },
     "entity.py": {
       "sha256": "9c3131de1ea58a4294e266147f2932a3da6f9da5366d3f7f2fd3a45f1a7e9fd0",
