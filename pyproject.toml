@@ -1,6 +1,5 @@
 # Tool settings for the HACS integration. Test dependencies are listed in
-# requirements_test.txt, and the besen library version comes from the
-# integration manifest. The library itself lives in moryoav/py-besen.
+# requirements_test.txt. The bundled charger client is tested in moryoav/py-besen.
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -12,6 +11,7 @@ branch = true
 source = ["custom_components/besen_local"]
 omit = [
   "custom_components/besen_local/translations/*",
+  "custom_components/besen_local/_client/*",
 ]
 
 [tool.coverage.report]
@@ -20,6 +20,8 @@ show_missing = true
 skip_covered = true
 
 [tool.ruff]
+# Preserve the bundled client as released by its upstream project.
+extend-exclude = ["custom_components/besen_local/_client"]
 target-version = "py314"
 line-length = 88
 
@@ -32,7 +34,6 @@ force-sort-within-sections = true
 combine-as-imports = true
 split-on-trailing-comma = false
 known-first-party = ["custom_components.besen_local"]
-known-third-party = ["besen"]
 section-order = ["future", "standard-library", "third-party", "homeassistant", "first-party", "local-folder"]
 
 [tool.ruff.lint.isort.sections]

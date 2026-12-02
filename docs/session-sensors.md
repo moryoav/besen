@@ -87,7 +87,7 @@ updates and the disabled-by-default sensors. The packet fixtures are synthetic,
 not device captures. Compare the timestamps, elapsed time, current limit, and
 any scheduled start with the vendor app on a real charger.
 
-The companion `besen` 0.7.0 API supplies session identity from live/completed
+The bundled `besen` 0.7.0 client supplies session identity from live/completed
 reports and the end reason and start/end times from `0x0009`. It filters
 duplicate and interleaved copies using a bounded cache, including record times
 so reused IDs do not hide another session. This integration adds no charger

@@ -4,8 +4,6 @@ from datetime import UTC, datetime, timedelta
 import json
 from unittest.mock import Mock
 
-from besen.const import SESSION_RECORD_STOP_REASON
-from besen.models import ChargeStatus, SessionRecord
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -13,6 +11,8 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.besen_local._client.const import SESSION_RECORD_STOP_REASON
+from custom_components.besen_local._client.models import ChargeStatus, SessionRecord
 from custom_components.besen_local.diagnostics import async_get_config_entry_diagnostics
 from custom_components.besen_local.sensor import SESSION_STOP_REASONS
 

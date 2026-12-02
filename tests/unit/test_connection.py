@@ -7,11 +7,20 @@ import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
-from besen.exceptions import CannotConnect, CommandFailed, InvalidAuth
-from besen.models import BesenData, ChargerInfo, ChargeStatus, SessionRecord
-from besen.udp import BesenUdpClient
 import pytest
 
+from custom_components.besen_local._client.exceptions import (
+    CannotConnect,
+    CommandFailed,
+    InvalidAuth,
+)
+from custom_components.besen_local._client.models import (
+    BesenData,
+    ChargerInfo,
+    ChargeStatus,
+    SessionRecord,
+)
+from custom_components.besen_local._client.udp import BesenUdpClient
 from custom_components.besen_local.connection import BesenConnection
 
 SERIAL = "8949281891483449"

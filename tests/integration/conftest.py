@@ -4,7 +4,6 @@ from collections.abc import Generator
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock, PropertyMock, patch
 
-from besen.models import BesenData, ChargerConfig, ChargerInfo, ChargeStatus
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -12,6 +11,12 @@ from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.const import CONF_ADDRESS, CONF_NAME, CONF_PIN, Platform
 from homeassistant.core import HomeAssistant
 
+from custom_components.besen_local._client.models import (
+    BesenData,
+    ChargerConfig,
+    ChargerInfo,
+    ChargeStatus,
+)
 from custom_components.besen_local.const import DOMAIN, PLATFORMS
 
 from . import publish_besen_state

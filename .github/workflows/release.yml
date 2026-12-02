@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - "v*"
+      - "v*.*.*"
   workflow_dispatch:
 
 permissions:
@@ -17,21 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Validate release version
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
+      - name: Build Marketplace ZIP
+        if: startsWith(github.ref, 'refs/tags/')
+        id: package
+        shell: bash
         run: |
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          tag = os.environ["RELEASE_TAG"]
-          version = tag.removeprefix("v")
-          manifest = json.loads(Path("custom_components/besen_local/manifest.json").read_text())
-          if tag.startswith("v") and version != manifest["version"]:
-              raise SystemExit("Release tag must match the HACS manifest version")
-          PY
+          asset="$(python scripts/build_hacs_release.py "$GITHUB_REF_NAME" "$RUNNER_TEMP")"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
       - name: Check Core alignment
         run: python scripts/check_core_alignment.py
       - name: Build release notes
@@ -50,12 +42,30 @@ jobs:
           notes = match.group(0).strip() if match else f"Release {tag}"
           Path("release-notes.md").write_text(notes + "\n", encoding="utf-8")
           PY
-      - name: Create GitHub release
+      - name: Publish GitHub release with Marketplace ZIP
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ steps.package.outputs.asset }}
+        shell: bash
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          if release_id="$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId 2>/dev/null)"; then
+            asset_name="$(basename "$ASSET")"
+            release_api="repos/$GITHUB_REPOSITORY/releases/$release_id"
+            is_draft="$(gh api "$release_api" --jq '.draft')"
+            stored_digest="$(gh api "$release_api" --jq ".assets[] | select(.name == \"$asset_name\") | .digest")"
+            if [ -z "$stored_digest" ]; then
+              gh release upload "$GITHUB_REF_NAME" "$ASSET"
+            elif [ "$stored_digest" != "sha256:$(sha256sum "$ASSET" | cut -d ' ' -f 1)" ]; then
+              echo "Existing $asset_name differs from the tagged ZIP" >&2
+              exit 1
+            fi
+            if [ "$is_draft" = "true" ]; then
+              gh release edit "$GITHUB_REF_NAME" --draft=false --tag "$GITHUB_REF_NAME" --verify-tag
+            fi
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" "$ASSET" \
             --title "$GITHUB_REF_NAME" \
             --notes-file release-notes.md \
             --verify-tag

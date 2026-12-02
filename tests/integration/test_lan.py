@@ -4,9 +4,6 @@ import asyncio
 from collections.abc import Generator
 from unittest.mock import AsyncMock, Mock, patch
 
-from besen.client import BesenClient
-from besen.exceptions import CannotConnect, InvalidAuth
-from besen.udp import PROBE_PORT, BesenUdpClient
 from probatio import to_field_list
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -37,6 +34,9 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
+from custom_components.besen_local._client.client import BesenClient
+from custom_components.besen_local._client.exceptions import CannotConnect, InvalidAuth
+from custom_components.besen_local._client.udp import PROBE_PORT, BesenUdpClient
 from custom_components.besen_local.config_flow import CONF_SSID, BesenConfigFlow
 from custom_components.besen_local.connection import BesenConnection
 from custom_components.besen_local.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN

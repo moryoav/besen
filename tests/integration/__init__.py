@@ -4,8 +4,9 @@ from collections.abc import Callable
 from typing import cast
 from unittest.mock import Mock
 
-from besen.models import BesenData
 import pytest
+
+from custom_components.besen_local._client.models import BesenData
 
 
 def find_besen_update_callback(mock: Mock) -> Callable[[BesenData], None]:

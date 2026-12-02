@@ -2,14 +2,13 @@
 
 from typing import override
 
-from besen.const import FALLBACK_MAX_CHARGE_AMPS, MIN_CHARGE_AMPS
-
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
 from homeassistant.const import EntityCategory, UnitOfElectricCurrent
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import BesenConfigEntry
+from ._client.const import FALLBACK_MAX_CHARGE_AMPS, MIN_CHARGE_AMPS
 from .coordinator import BesenCoordinator
 from .entity import BesenEntity
 

@@ -9,10 +9,10 @@ import logging
 import time
 from typing import Literal
 
-from besen.client import BesenClient
-from besen.exceptions import CannotConnect, CommandFailed, InvalidAuth
-from besen.models import BesenData, SessionRecord
-from besen.udp import BesenUdpClient
+from ._client.client import BesenClient
+from ._client.exceptions import CannotConnect, CommandFailed, InvalidAuth
+from ._client.models import BesenData, SessionRecord
+from ._client.udp import BesenUdpClient
 
 type Connection = Literal["wifi", "bluetooth", "disconnected"]
 

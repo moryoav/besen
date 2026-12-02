@@ -2,7 +2,6 @@
 
 from unittest.mock import Mock
 
-from besen.models import BesenData, BoardRevision, ChargerInfo, CommandResult
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.diagnostics import (
@@ -14,6 +13,12 @@ from syrupy.assertion import SnapshotAssertion
 from homeassistant.const import CONF_PIN
 from homeassistant.core import HomeAssistant
 
+from custom_components.besen_local._client.models import (
+    BesenData,
+    BoardRevision,
+    ChargerInfo,
+    CommandResult,
+)
 from custom_components.besen_local.diagnostics import async_get_config_entry_diagnostics
 
 from . import publish_besen_state

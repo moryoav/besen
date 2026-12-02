@@ -5,12 +5,11 @@ from dataclasses import dataclass, field
 import logging
 from typing import cast
 
-from besen.exceptions import CannotConnect
-from besen.udp import BesenUdpHub
-
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 
+from ._client.exceptions import CannotConnect
+from ._client.udp import BesenUdpHub
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)

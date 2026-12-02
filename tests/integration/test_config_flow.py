@@ -2,7 +2,6 @@
 
 from unittest.mock import AsyncMock, Mock
 
-from besen.exceptions import CannotConnect, InvalidAuth
 from probatio import to_field_list
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -14,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import config_validation as cv
 
+from custom_components.besen_local._client.exceptions import CannotConnect, InvalidAuth
 from custom_components.besen_local.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
 
 from .bluetooth import generate_advertisement_data, generate_ble_device

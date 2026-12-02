@@ -20,7 +20,7 @@ If this project is useful to you, you can support my work.
 
 Control and monitor Besen EV chargers locally over Bluetooth Low Energy or your LAN, without a cloud service. Chargers that use the EVSEMaster app may also work.
 
-**Besen Local** is a custom Home Assistant integration for local EV charger control. It uses the [`besen` Python package](https://github.com/moryoav/py-besen).
+**Besen Local** is a custom Home Assistant integration for local EV charger control. Its release ZIP includes the [`besen` charger client](https://github.com/moryoav/py-besen).
 
 ## Supported chargers and prerequisites
 
@@ -60,7 +60,7 @@ Open the repository with the button above and select **Install**.
 <details>
 <summary>Manual installation</summary>
 
-Download a release from [GitHub Releases][release-url]. Copy its `custom_components/besen_local` directory into your Home Assistant configuration directory as `/config/custom_components/besen_local`, then restart Home Assistant.
+Download `besen_local.zip` from [GitHub Releases][release-url]. Extract its contents into `/config/custom_components/besen_local`, with `manifest.json` directly in that directory. Restart Home Assistant.
 
 </details>
 <!-- ha-marketplace:exclude-end -->

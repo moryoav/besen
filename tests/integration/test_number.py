@@ -2,8 +2,6 @@
 
 from unittest.mock import AsyncMock, Mock
 
-from besen.const import FALLBACK_MAX_CHARGE_AMPS
-from besen.exceptions import CommandFailed
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -28,6 +26,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import async_update_entity
 
+from custom_components.besen_local._client.const import FALLBACK_MAX_CHARGE_AMPS
+from custom_components.besen_local._client.exceptions import CommandFailed
 from custom_components.besen_local.const import DOMAIN
 
 from . import publish_besen_state
