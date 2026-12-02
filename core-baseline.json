@@ -68,7 +68,7 @@
       "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it. Retain a listener reference during bind failures for entries that can fall back to Bluetooth."
     },
     "connection.py": {
-      "sha256": "7d5783d4713fdcec8fcff97cbfa991712a8742ba38db84873c0f66c334b03032",
+      "sha256": "943aa7bebdc93581dcf6adb56f686a52a2011c48b7c7d4106cbb925b431ff2c4",
       "reason": "Verify and switch the only active charger session while preserving the configured preference."
     }
   }

@@ -56,6 +56,10 @@ class BesenConnection:
         self._commands_in_flight = 0
         self._commands_finished = asyncio.Event()
         self._commands_finished.set()
+        self._start_lock = asyncio.Lock()
+        self._stop_lock = asyncio.Lock()
+        self._start_task: asyncio.Task[None] | None = None
+        self._stop_generation = 0
         self._wake = asyncio.Event()
         self._runner: asyncio.Task[None] | None = None
         self._unhealthy_since: float | None = None
@@ -295,15 +299,56 @@ class BesenConnection:
         self, *, start: datetime | None = None, duration_minutes: int | None = None
     ) -> None:
         """Send once using the verified transport, without cross-transport replay."""
-        await self._command(
-            lambda client: client.async_start_charging(
-                start=start, duration_minutes=duration_minutes
-            )
-        )
+        generation = self._stop_generation
+
+        async def send_start(client: BesenClient) -> None:
+            async with self._start_lock:
+                async with self._stop_lock:
+                    if generation != self._stop_generation:
+                        raise CommandFailed("Charge start was superseded by Stop")
+                    if self.active_connection == "disconnected" or self._stopping:
+                        raise CommandFailed("Charger is not connected")
+                    task = asyncio.create_task(
+                        client.async_start_charging(
+                            start=start, duration_minutes=duration_minutes
+                        )
+                    )
+                    self._start_task = task
+                try:
+                    await task
+                except asyncio.CancelledError as err:
+                    caller = asyncio.current_task()
+                    assert caller is not None
+                    if not caller.cancelling() and generation != self._stop_generation:
+                        raise CommandFailed(
+                            "Charge start was superseded by Stop"
+                        ) from err
+                    raise
+                finally:
+                    self._start_task = None
+
+        await self._command(send_start)
 
     async def async_stop_charging(self) -> None:
         """Send stop through the current connection."""
-        await self._command(lambda client: client.async_stop_charging())
+
+        async def send_stop(client: BesenClient) -> None:
+            self._stop_generation += 1
+            async with self._stop_lock:
+                task = self._start_task
+                # besen registers this future under its write lock immediately
+                # before sending Start. Cancelling after that point would close
+                # the session, so let Stop use the same connection.
+                if (
+                    task is not None
+                    and not task.done()
+                    and client._charge_start_response is None
+                ):
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
+                await client.async_stop_charging()
+
+        await self._command(send_stop)
 
     async def async_set_charge_amps(self, amps: int) -> None:
         """Set current through the current connection."""

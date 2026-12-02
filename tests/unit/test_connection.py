@@ -22,6 +22,7 @@ def stub_client(kind: str, owners: set[str], calls: list[str]) -> Mock:
     client = Mock(spec=BesenUdpClient)
     client.address = "AA:BB"
     client.pin = "123456"
+    client._charge_start_response = None
     client.hub = SimpleNamespace(last_seen={})
     client.state = BesenData(info=ChargerInfo(address=client.address, serial=SERIAL))
     client.is_connected = False
@@ -274,6 +275,7 @@ async def test_handover_waits_for_command_and_never_replays(connection):
     finish = asyncio.Event()
 
     async def uncertain_start(**kwargs):
+        c.primary._charge_start_response = asyncio.get_running_loop().create_future()
         sent.set()
         await finish.wait()
         raise CommandFailed("Acknowledgement lost")
@@ -298,6 +300,36 @@ async def test_handover_waits_for_command_and_never_replays(connection):
     c.fallback.async_stop_charging.assert_not_awaited()
     c.fallback.async_set_charge_amps.assert_not_awaited()
     assert c.client.active_connection == "bluetooth"
+
+
+async def test_stop_cancels_unsent_and_queued_starts(connection):
+    c = connection
+    await c.client.async_start()
+    preparing = asyncio.Event()
+    current_available = asyncio.Event()
+    sent = Mock()
+
+    async def prepare_start(**kwargs):
+        preparing.set()
+        await current_available.wait()
+        sent()
+
+    c.primary.async_start_charging.side_effect = prepare_start
+    first = asyncio.create_task(c.client.async_start_charging())
+    await preparing.wait()
+    queued = asyncio.create_task(c.client.async_start_charging())
+    await asyncio.sleep(0)
+    async with asyncio.timeout(1):
+        await c.client.async_stop_charging()
+    c.primary.async_stop_charging.assert_awaited_once()
+    current_available.set()
+    for command in (first, queued):
+        with pytest.raises(CommandFailed, match="superseded"):
+            await command
+    sent.assert_not_called()
+    c.primary.async_start_charging.assert_awaited_once()
+    await c.client.async_start_charging()
+    sent.assert_called_once()
 
 
 @pytest.mark.parametrize("fresh_status", [False, True])
