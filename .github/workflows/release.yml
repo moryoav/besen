@@ -52,6 +52,7 @@ jobs:
           if release_id="$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId 2>/dev/null)"; then
             asset_name="$(basename "$ASSET")"
             release_api="repos/$GITHUB_REPOSITORY/releases/$release_id"
+            is_draft="$(gh api "$release_api" --jq '.draft')"
             stored_digest="$(gh api "$release_api" --jq ".assets[] | select(.name == \"$asset_name\") | .digest")"
             if [ -z "$stored_digest" ]; then
               gh release upload "$GITHUB_REF_NAME" "$ASSET"
@@ -59,8 +60,8 @@ jobs:
               echo "Existing $asset_name differs from the tagged ZIP" >&2
               exit 1
             fi
-            if [ "$(gh api "$release_api" --jq '.draft')" = "true" ]; then
-              gh release edit "$GITHUB_REF_NAME" --draft=false --verify-tag
+            if [ "$is_draft" = "true" ]; then
+              gh release edit "$GITHUB_REF_NAME" --draft=false --tag "$GITHUB_REF_NAME" --verify-tag
             fi
             exit 0
           fi
