@@ -36,9 +36,9 @@ New features and fixes are developed here first, then submitted to Home Assistan
 
 ## Supported chargers and prerequisites
 
-I tested this integration with the **Besen BS20**. It supports single-phase and three-phase charger data.
+I tested this integration with a **Besen BS20** that uses EVSEMaster. The integration supports single-phase and three-phase charger data.
 
-The models below are advertised for the EVSEMaster app and need compatibility testing. A Bluetooth advertisement starting with `ACP#` is a clue that a charger may use the same protocol. Compatibility can depend on the model, firmware and connection type.
+The [community compatibility thread](https://community.home-assistant.io/t/electric-vehicle-wall-chargers-looking-for-testers/1026962) lists these potential EVSEMaster chargers. Compatibility can depend on the model, firmware and connection type.
 
 | Brand | Models to test |
 | --- | --- |
@@ -50,14 +50,14 @@ The models below are advertised for the EVSEMaster app and need compatibility te
 | EV Power | SlimLine Smart 7 kW, SlimLine Smart 22 kW (New Zealand) |
 | Ocular | OC20, LTE Plus |
 | Besenergy | BC-T1-APP-32 |
-| Besen | BS30, BS40, SQ20, CC40 |
+| Besen | BS30, BS40, SQ20, CC40 (check that your unit uses EVSEMaster) |
 
-If you use EVSEMaster with one of these chargers or another model, share your model, firmware version and test results in the [charger compatibility thread](https://community.home-assistant.io/t/electric-vehicle-wall-chargers-looking-for-testers/1026962). Reports of chargers that could not connect are useful too.
+Some Besen models also come in [EVSE Pro configurations](https://www.besen-group.com/app-ev-charger/). If you try the integration, share your model, app name, firmware version and test results in the community thread. Reports of chargers that could not connect are useful too.
 
 Before setup, have:
 
 - The charger's **6-digit PIN**.
-- For Bluetooth: a supported Bluetooth adapter or an **ESPHome Bluetooth proxy with active connections enabled**, within range of the charger. Disconnect any phone app, MQTT bridge, or other client already connected to it.
+- For Bluetooth: a charger that advertises a name starting with `ACP#` and a supported Bluetooth adapter or an **ESPHome Bluetooth proxy with active connections enabled** within range. Disconnect any phone app, MQTT bridge, or other client already connected to the charger.
 - For LAN: a charger already connected to Wi-Fi, its IP address or hostname, and UDP connectivity between the charger and Home Assistant. A Bluetooth adapter is not needed for LAN control.
 
 ## Installation
