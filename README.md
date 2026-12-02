@@ -1,4 +1,4 @@
-# Besen for Home Assistant
+# Besen / EVSEMaster for Home Assistant
 
 [![GitHub Release][release-badge]][release-url]
 [![HACS][hacs-badge]][hacs-url]
@@ -19,7 +19,7 @@ Support ongoing development and maintenance by donating on Ko-fi or sponsoring t
 
 ---
 
-Control and monitor Besen EV chargers locally over Bluetooth Low Energy or your LAN, without a cloud service.
+Control and monitor Besen EV chargers locally over Bluetooth Low Energy or your LAN, without a cloud service. Chargers that use the EVSEMaster app may also work.
 
 This repository contains the **Besen Home Assistant integration**, installable through HACS. Communication with the charger is handled by the [**`besen` Python package**](https://github.com/moryoav/py-besen), which also powers the built-in Besen integration in Home Assistant Core.
 
@@ -36,7 +36,23 @@ New features and fixes are developed here first, then submitted to Home Assistan
 
 ## Supported chargers and prerequisites
 
-The project has been verified with the **Besen BS20** and supports single-phase and three-phase charger data. Other Besen chargers advertising as `ACP#...` and using the same Bluetooth protocol may also work.
+I tested this integration with the **Besen BS20**. It supports single-phase and three-phase charger data.
+
+The models below are advertised for the EVSEMaster app and need compatibility testing. A Bluetooth advertisement starting with `ACP#` is a clue that a charger may use the same protocol. Compatibility can depend on the model, firmware and connection type.
+
+| Brand | Models to test |
+| --- | --- |
+| Telestar | EC 311 S, EC 311 S6 |
+| Morec | MC20CAPP, MC20AAPP, F30APP, WB20AAPP |
+| evseODM | EVSEMaster-enabled chargers from evse.com |
+| ESM | ESM11WALLKFW |
+| Wissenergy | 7.4 kW wallbox, CC30 11 kW |
+| EV Power | SlimLine Smart 7 kW, SlimLine Smart 22 kW (New Zealand) |
+| Ocular | OC20, LTE Plus |
+| Besenergy | BC-T1-APP-32 |
+| Besen | BS30, BS40, SQ20, CC40 |
+
+If you use EVSEMaster with one of these chargers or another model, share your model, firmware version and test results in the [charger compatibility thread](https://community.home-assistant.io/t/electric-vehicle-wall-chargers-looking-for-testers/1026962). Reports of chargers that could not connect are useful too.
 
 Before setup, have:
 
