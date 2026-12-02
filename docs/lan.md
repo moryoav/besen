@@ -1,6 +1,12 @@
 # LAN setup
 
-The HACS integration can use local UDP messages for the same entities and controls as Bluetooth. The charger must already be connected to Wi-Fi. This release does not provision a Wi-Fi network or store its name and password.
+The custom integration can use local UDP messages for the same entities and controls as Bluetooth.
+
+## Connect the charger to Wi-Fi
+
+Select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a saved Bluetooth address. Enter your 2.4 GHz network name and password. Home Assistant sends them over Bluetooth and verifies authenticated LAN status and a heartbeat before saving the connection choice. It does not store the network name or password in the entry.
+
+Clear **Use LAN after setup** to continue controlling the charger over Bluetooth. If verification fails, Home Assistant keeps the saved connection settings. The charger may already have applied the new Wi-Fi credentials. Check that it joined the network and can reach Home Assistant over UDP before retrying.
 
 ## Add a charger
 

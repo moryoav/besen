@@ -22,7 +22,13 @@ from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
 )
-from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_NAME, CONF_PIN
+from homeassistant.const import (
+    CONF_ADDRESS,
+    CONF_HOST,
+    CONF_NAME,
+    CONF_PASSWORD,
+    CONF_PIN,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 
@@ -50,6 +56,10 @@ if TYPE_CHECKING:
     from .coordinator import BesenCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+CONF_SETUP_WIFI = "setup_wifi"
+CONF_SSID = "ssid"
+CONF_USE_LAN = "use_lan"
+WIFI_COMMIT_DELAY = 5
 
 
 class _AlreadyConfigured(Exception):
@@ -68,9 +78,10 @@ PIN_SCHEMA = selector.TextSelector(
     )
 )
 
-PIN_ONLY_SCHEMA = probatio.Schema(
+BLUETOOTH_SETUP_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_PIN, default=DEFAULT_PIN): PIN_SCHEMA,
+        probatio.Optional(CONF_SETUP_WIFI, default=False): bool,
     }
 )
 
@@ -92,6 +103,7 @@ def _user_schema(
             ),
             probatio.Required(CONF_PIN, default=DEFAULT_PIN): PIN_SCHEMA,
             probatio.Optional(CONF_HOST): str,
+            probatio.Optional(CONF_SETUP_WIFI, default=False): bool,
         }
     )
 
@@ -237,19 +249,23 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected Besen setup error")
                 errors["base"] = "unknown"
             else:
+                data = {
+                    CONF_ADDRESS: self._discovered_address,
+                    CONF_NAME: self._discovered_name,
+                    CONF_PIN: pin,
+                    CONF_SERIAL: serial,
+                }
+                if user_input.get(CONF_SETUP_WIFI):
+                    self._pending_data, self._pending_title = data, title
+                    return await self.async_step_wifi()
                 return self.async_create_entry(
                     title=title,
-                    data={
-                        CONF_ADDRESS: self._discovered_address,
-                        CONF_NAME: self._discovered_name,
-                        CONF_PIN: pin,
-                        CONF_SERIAL: serial,
-                    },
+                    data=data,
                 )
 
         return self.async_show_form(
             step_id="bluetooth_confirm",
-            data_schema=PIN_ONLY_SCHEMA,
+            data_schema=BLUETOOTH_SETUP_SCHEMA,
             errors=errors,
         )
 
@@ -293,14 +309,18 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected Besen setup error")
                 errors["base"] = "unknown"
             else:
+                data = {
+                    CONF_ADDRESS: address,
+                    CONF_NAME: discovery_info.name,
+                    CONF_PIN: pin,
+                    CONF_SERIAL: serial,
+                }
+                if user_input.get(CONF_SETUP_WIFI):
+                    self._pending_data, self._pending_title = data, title
+                    return await self.async_step_wifi()
                 return self.async_create_entry(
                     title=title,
-                    data={
-                        CONF_ADDRESS: address,
-                        CONF_NAME: discovery_info.name,
-                        CONF_PIN: pin,
-                        CONF_SERIAL: serial,
-                    },
+                    data=data,
                 )
 
         if not self._discovered_devices:
@@ -384,8 +404,37 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(entry.unique_id or entry.data[CONF_ADDRESS])
         self._pending_data = self._entry_data(entry)
         self._pending_title = entry.title
-        return self.async_show_menu(
-            step_id="reconfigure", menu_options=["lan", "use_bluetooth"]
+        options = ["lan", "use_bluetooth"]
+        if not entry.data[CONF_ADDRESS].startswith("lan:"):
+            options.insert(0, "wifi")
+        return self.async_show_menu(step_id="reconfigure", menu_options=options)
+
+    async def async_step_wifi(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Collect network credentials for a single provisioning attempt."""
+        if user_input is None:
+            return self._wifi_form({})
+        self._operation_step = "wifi"
+        return await self._start_operation(
+            TRANSPORT_LAN
+            if user_input.get(CONF_USE_LAN, True)
+            else TRANSPORT_BLUETOOTH,
+            (user_input[CONF_SSID], user_input[CONF_PASSWORD]),
+        )
+
+    def _wifi_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        """Show a form without retaining the network password."""
+        return self.async_show_form(
+            step_id="wifi",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_SSID): str,
+                    probatio.Required(CONF_PASSWORD): PIN_SCHEMA,
+                    probatio.Optional(CONF_USE_LAN, default=True): bool,
+                }
+            ),
+            errors=errors,
         )
 
     async def async_step_lan(
@@ -438,10 +487,12 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return await self._start_operation(TRANSPORT_BLUETOOTH)
         return self.async_show_form(step_id="use_bluetooth", data_schema=REAUTH_SCHEMA)
 
-    async def _start_operation(self, transport: str) -> ConfigFlowResult:
+    async def _start_operation(
+        self, transport: str, credentials: tuple[str, str] | None = None
+    ) -> ConfigFlowResult:
         self._operation_error = None
         self._operation_task = self.hass.async_create_task(
-            self._test_connection(transport),
+            self._test_connection(transport, credentials),
             "Besen connection setup",
             eager_start=False,
         )
@@ -469,25 +520,31 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._operation_error = "unknown"
         return self.async_show_progress_done(next_step_id="connection_done")
 
-    async def _test_connection(self, transport: str) -> None:
+    async def _test_connection(
+        self, transport: str, credentials: tuple[str, str] | None = None
+    ) -> None:
         """Serialize validation, cleanup and restoration for an existing entry."""
         entry = self._current_entry()
-        connection = async_get_connection_state(
-            self.hass,
-            entry.entry_id
-            if entry
-            else f"lan:{self._pending_data[CONF_HOST].casefold()}",
-        )
+        if entry:
+            key = entry.entry_id
+        elif credentials is not None:
+            key = f"bluetooth:{self._pending_data[CONF_ADDRESS]}"
+        else:
+            key = f"lan:{self._pending_data[CONF_HOST].casefold()}"
+        connection = async_get_connection_state(self.hass, key)
         await self._async_use_connection(connection)
         async with connection.lock:
             await connection.async_cleanup()
-            await self._test_connection_locked(transport, entry, connection)
+            await self._test_connection_locked(
+                transport, entry, connection, credentials
+            )
 
     async def _test_connection_locked(
         self,
         transport: str,
         entry: BesenConfigEntry | None,
         connection: BesenConnectionState,
+        credentials: tuple[str, str] | None,
     ) -> None:
         """Release the old session, test the candidate and restore the old one.
 
@@ -496,16 +553,22 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """
         runtime = getattr(entry, "runtime_data", None) if entry else None
         candidate: BesenUdpClient | None = None
+        provisioner: BesenClient | None = None
         stopped = False
         acquired_hub = False
 
         async def cleanup_candidate() -> None:
-            nonlocal candidate, acquired_hub
+            nonlocal candidate, acquired_hub, provisioner
             if candidate is not None:
                 await candidate.async_stop()
                 if candidate.is_connected:
                     raise CannotConnect("Test connection was not released")
                 candidate = None
+            if provisioner is not None:
+                await provisioner.async_stop()
+                if provisioner.is_connected:
+                    raise CannotConnect("Bluetooth setup connection was not released")
+                provisioner = None
             if acquired_hub:
                 acquired_hub = False
                 await async_release_udp_hub(self.hass)
@@ -515,29 +578,91 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 stopped = True
                 await runtime.async_pause_connection()
             address = self._pending_data.get(CONF_ADDRESS, "lan:pending")
-            if transport == TRANSPORT_LAN:
+            if transport == TRANSPORT_LAN or credentials is not None:
                 hub = await async_acquire_udp_hub(self.hass)
                 acquired_hub = True
                 connection.async_set_cleanup(cleanup_candidate)
+                expected_serial = self._pending_data.get(CONF_SERIAL)
+                if credentials is not None:
+
+                    def ble_device_provider() -> BLEDevice | None:
+                        return bluetooth.async_ble_device_from_address(
+                            self.hass, address, connectable=True
+                        )
+
+                    if ble_device_provider() is None:
+                        await bluetooth.async_request_active_scan(self.hass)
+                    if ble_device_provider() is None:
+                        self._operation_error = "no_connectable_path"
+                        return
+                    provisioner = BesenClient(
+                        address=address,
+                        pin=self._pending_data[CONF_PIN],
+                        ble_device_provider=ble_device_provider,
+                        logger=_LOGGER,
+                        sync_clock=False,
+                    )
+                    await provisioner.async_start()
+                    serial = provisioner.state.info.serial
+                    if not serial or (expected_serial and serial != expected_serial):
+                        self._operation_error = (
+                            "wrong_device" if serial else "identity_unknown"
+                        )
+                        return
+                    if async_is_serial_configured(
+                        self.hass,
+                        serial,
+                        exclude_entry_id=entry.entry_id if entry else None,
+                    ):
+                        self._operation_error = "already_configured"
+                        return
+                    expected_serial = serial
+                    try:
+                        await provisioner.async_configure_wifi(*credentials)
+                    except ValueError:
+                        self._operation_error = "invalid_wifi"
+                        return
+                    except CannotConnect, CommandFailed, TimeoutError:
+                        self._operation_error = "wifi_no_ack"
+                        return
+                    # The firmware commits its settings after acknowledging them.
+                    await asyncio.sleep(WIFI_COMMIT_DELAY)
+                    await provisioner.async_stop()
+                    if provisioner.is_connected:
+                        raise CannotConnect(
+                            "Bluetooth setup connection was not released"
+                        )
+                    provisioner = None
                 candidate = BesenUdpClient(
                     address=address,
                     pin=self._pending_data[CONF_PIN],
                     hub=hub,
                     logger=_LOGGER,
-                    host=self._pending_data[CONF_HOST],
-                    serial=self._pending_data.get(CONF_SERIAL),
+                    host=None
+                    if credentials is not None
+                    else self._pending_data[CONF_HOST],
+                    serial=expected_serial,
                     sync_clock=False,
                 )
-                await candidate.async_start()
+                if credentials is not None:
+                    # Association can continue after the BLE acknowledgement.
+                    for attempt in range(3):
+                        try:
+                            await candidate.async_start()
+                        except CannotConnect:
+                            if attempt == 2:
+                                raise
+                        else:
+                            break
+                else:
+                    await candidate.async_start()
                 await candidate.async_wait_for_status(timeout=10)
                 await candidate.async_wait_for_heartbeat()
                 serial = candidate.state.info.serial
                 if not serial:
                     self._operation_error = "cannot_connect"
                     return
-                if (
-                    expected_serial := self._pending_data.get(CONF_SERIAL)
-                ) and serial != expected_serial:
+                if expected_serial and serial != expected_serial:
                     self._operation_error = "wrong_device"
                     return
                 if async_is_serial_configured(self.hass, serial, address=address):
@@ -574,7 +699,11 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         except NoConnectablePath:
             self._operation_error = "no_connectable_path"
         except CannotConnect, CommandFailed, TimeoutError:
-            self._operation_error = "cannot_connect"
+            self._operation_error = (
+                "lan_unverified"
+                if credentials is not None and candidate
+                else "cannot_connect"
+            )
         except Exception as err:
             # Exception messages can contain the PIN or charger address.
             _LOGGER.error(
@@ -644,6 +773,8 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def _connection_error_form(self, errors: dict[str, str]) -> ConfigFlowResult:
         """Return to the form that started connection validation."""
+        if self._operation_step == "wifi":
+            return self._wifi_form(errors)
         if self._operation_step in ("reauth_confirm", "use_bluetooth"):
             return self.async_show_form(
                 step_id=self._operation_step,

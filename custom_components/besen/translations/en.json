@@ -15,13 +15,17 @@
             "unknown": "Unexpected error",
             "choose_connection": "Select a Bluetooth charger or enter its LAN address.",
             "identity_unknown": "Connect this charger over Bluetooth once so Home Assistant can verify its serial before switching to LAN.",
-            "wrong_device": "This is a different charger. Check that you are connecting to the charger already configured in this entry."
+            "wrong_device": "This is a different charger. Check that you are connecting to the charger already configured in this entry.",
+            "invalid_wifi": "The network name or password is unsupported by this charger.",
+            "wifi_no_ack": "The charger did not confirm receipt of the Wi-Fi settings.",
+            "lan_unverified": "Home Assistant could not verify the charger on Wi-Fi. Your Home Assistant connection settings were kept, but the charger may have joined the network. Check the network details and UDP access to Home Assistant."
         },
         "flow_title": "{name}",
         "step": {
             "bluetooth_confirm": {
                 "data": {
-                    "pin": "PIN code"
+                    "pin": "PIN code",
+                    "setup_wifi": "Set up Wi-Fi"
                 },
                 "data_description": {
                     "pin": "The 6-digit Bluetooth PIN configured on the charger."
@@ -43,12 +47,14 @@
                 "data": {
                     "address": "Device",
                     "pin": "PIN code",
-                    "host": "LAN address (optional)"
+                    "host": "LAN address (optional)",
+                    "setup_wifi": "Set up Wi-Fi"
                 },
                 "data_description": {
                     "address": "The discovered Besen charger to set up.",
                     "pin": "The 6-digit PIN configured on the charger.",
-                    "host": "The IP address or hostname of a charger already connected to Wi-Fi. Leave empty to use Bluetooth."
+                    "host": "The IP address or hostname of a charger already connected to Wi-Fi. Leave empty to use Bluetooth.",
+                    "setup_wifi": "Select a Bluetooth charger and leave the LAN address empty to set up Wi-Fi."
                 },
                 "description": "Select a discovered Bluetooth charger or enter the IP address or hostname of a charger already connected to your LAN. Enter its 6-digit PIN.",
                 "title": "Set up Besen"
@@ -58,7 +64,8 @@
                 "description": "Choose the connection for this charger. Home Assistant checks the new connection before saving it. Existing entities and history are kept.",
                 "menu_options": {
                     "lan": "Use LAN",
-                    "use_bluetooth": "Use Bluetooth"
+                    "use_bluetooth": "Use Bluetooth",
+                    "wifi": "Set up or change Wi-Fi"
                 }
             },
             "lan": {
@@ -82,6 +89,15 @@
                 "data_description": {
                     "pin": "The 6-digit PIN configured on the charger."
                 }
+            },
+            "wifi": {
+                "data": {
+                    "ssid": "Wi-Fi network name",
+                    "password": "Wi-Fi password",
+                    "use_lan": "Use LAN after setup"
+                },
+                "description": "Enter the details of a compatible 2.4 GHz network. Home Assistant sends them over Bluetooth and checks that this charger is reachable over LAN. Home Assistant does not save the network name or password.",
+                "title": "Set up or change Wi-Fi"
             }
         },
         "progress": {

@@ -8,6 +8,12 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02 (custom integration)
+
+### Added
+
+- Added Wi-Fi provisioning during Bluetooth setup and through Reconfigure. Verify live LAN status and identity before saving the connection choice. Keep network credentials out of the entry.
+
 ## [0.6.2] - 2026-11-05 (HACS integration)
 
 ### Fixed

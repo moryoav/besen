@@ -20,12 +20,18 @@ from homeassistant.config_entries import (
     ConfigEntryState,
     ConfigFlowResult,
 )
-from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_NAME, CONF_PIN
+from homeassistant.const import (
+    CONF_ADDRESS,
+    CONF_HOST,
+    CONF_NAME,
+    CONF_PASSWORD,
+    CONF_PIN,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from custom_components.besen.config_flow import BesenConfigFlow
+from custom_components.besen.config_flow import CONF_SSID, BesenConfigFlow
 from custom_components.besen.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
 from custom_components.besen.diagnostics import async_get_config_entry_diagnostics
 from custom_components.besen.lan import async_acquire_udp_hub, async_release_udp_hub
@@ -90,7 +96,7 @@ def flow_for(
     return flow
 
 
-async def test_reconfigure_offers_only_connection_selection(
+async def test_reconfigure_offers_connection_selection(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
     """Test that reconfigure offers only connection selection."""
@@ -101,12 +107,103 @@ async def test_reconfigure_offers_only_connection_selection(
         context={"source": SOURCE_RECONFIGURE, "entry_id": mock_config_entry.entry_id},
     )
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["lan", "use_bluetooth"]
+    assert result["menu_options"] == ["wifi", "lan", "use_bluetooth"]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "lan"}
     )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "lan"
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+@pytest.mark.parametrize("use_lan", [True, False])
+async def test_wifi_from_bluetooth_setup(
+    hass: HomeAssistant,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    use_lan: bool,
+) -> None:
+    """Verify the same charger over UDP before saving, without storing credentials."""
+    mock_besen_client.state = charger_state().updated(
+        info=charger_state().info.updated(serial=SERIAL)
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=FAKE_SERVICE_INFO
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
+    )
+    assert result["step_id"] == "wifi"
+    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_SSID: "Test network",
+                CONF_PASSWORD: "test-password",
+                "use_lan": use_lan,
+            },
+        )
+        assert result["type"] is FlowResultType.SHOW_PROGRESS
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_ADDRESS] == FIXTURE_ADDRESS
+    assert result["data"][CONF_SERIAL] == SERIAL
+    assert result["data"][CONF_HOST] == HOST
+    assert result["data"][CONF_TRANSPORT] == ("lan" if use_lan else "bluetooth")
+    assert CONF_SSID not in result["data"]
+    assert CONF_PASSWORD not in result["data"]
+    mock_besen_client.async_configure_wifi.assert_awaited_once_with(
+        "Test network", "test-password"
+    )
+    udp_client.async_wait_for_status.assert_awaited_once()
+    udp_client.async_wait_for_heartbeat.assert_awaited_once()
+
+
+@pytest.mark.parametrize("wrong_serial", [False, True])
+async def test_failed_wifi_reconfigure_preserves_entry(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    wrong_serial: bool,
+) -> None:
+    """A mismatch never writes credentials, and a LAN timeout restores Bluetooth."""
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    old_data = dict(mock_config_entry.data)
+    if wrong_serial:
+        mock_besen_client.state = charger_state().updated(
+            info=charger_state().info.updated(serial=SERIAL)
+        )
+    else:
+        udp_client.async_wait_for_status.side_effect = TimeoutError
+    await hass.async_block_till_done()
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_RECONFIGURE, "entry_id": mock_config_entry.entry_id},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "wifi"}
+    )
+    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_SSID: "Test network", CONF_PASSWORD: "test-password"},
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["step_id"] == "wifi"
+    assert result["errors"] == {
+        "base": "wrong_device" if wrong_serial else "lan_unverified"
+    }
+    assert mock_config_entry.data == old_data
+    assert mock_besen_client.async_start.await_count == 3
+    assert mock_besen_client.async_configure_wifi.await_count == (
+        0 if wrong_serial else 1
+    )
+    hass.config_entries.flow.async_abort(result["flow_id"])
 
 
 async def test_lan_switch_preserves_entry_and_entities(
