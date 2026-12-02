@@ -64,7 +64,7 @@
   },
   "development_additions": {
     "lan.py": {
-      "sha256": "1efdaa8da67a1cfd43d887db4dac2db968ecc77f64098233dcba053dca373f9c",
+      "sha256": "1898988a27177e637831475d56edf220b49fe32e9a9556c416cd7ded6f78be7b",
       "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it. Retain a listener reference during bind failures for entries that can fall back to Bluetooth."
     },
     "connection.py": {

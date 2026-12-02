@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass, field
+import logging
 from typing import cast
 
 from besen.exceptions import CannotConnect
@@ -11,6 +12,8 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 
 from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -42,9 +45,10 @@ async def async_acquire_udp_hub(
     async with listener.lock:
         try:
             await listener.hub.async_start()
-        except CannotConnect:
+        except CannotConnect as err:
             if not allow_unbound:
                 raise
+            _LOGGER.warning("Could not bind the Besen LAN listener: %s", err)
         listener.users += 1
     return listener.hub
 
