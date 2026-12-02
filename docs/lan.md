@@ -31,7 +31,9 @@ Use **Reconfigure** > **Use Bluetooth** to switch back. This requires a saved Bl
 
 One listener serves all configured LAN chargers and concurrent setup flows. It routes messages by address and serial and closes after its final user unloads. Bluetooth-only entries do not open the UDP listener.
 
-Only one integration can use UDP **28376** for EVSEMaster LAN control on the Home Assistant host. If [EVSEMaster Home Assistant](https://github.com/RafaelSchridi/evsemaster-homeassistant) or [EVSE Master UDP](https://github.com/jbdelavoix/evsemasterudp) already runs your LAN chargers, choose **Use Bluetooth** for a different charger in Besen Local. To move LAN control to Besen Local, first unload the entries in the other integration and restart Home Assistant to release the port. Use one enabled entry per physical charger.
+Only one integration can use UDP **28376** for EVSEMaster LAN control on the Home Assistant host. If [EVSEMaster Home Assistant](https://github.com/RafaelSchridi/evsemaster-homeassistant) or [EVSE Master UDP](https://github.com/jbdelavoix/evsemasterudp) already runs your LAN chargers, you can set up a different charger in Besen Local over Bluetooth. Select the discovered charger and leave **LAN address (optional)** empty. For an existing Besen Local entry with a saved Bluetooth address, select **Reconfigure** > **Use Bluetooth**.
+
+To move LAN control to Besen Local, disable every entry in the other integration that uses UDP **28376**. Restart Home Assistant to release the port, then set up LAN in Besen Local. Use one enabled entry per physical charger.
 
 The charger protocol does not encrypt its UDP messages. Use a trusted local network and keep these ports off the public internet.
 
