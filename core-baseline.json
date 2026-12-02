@@ -26,11 +26,11 @@
   },
   "development_overrides": {
     "__init__.py": {
-      "sha256": "30c4964a77a5c875d0514bb34c6d0bb985a28f043f4521267d0654819e3e9606",
+      "sha256": "43d8ca6ac1df52796a65e710cf0087edf44cf97ceeae7c217cf9115e969e98e8",
       "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener."
     },
     "config_flow.py": {
-      "sha256": "e675571b59038f698073859a3d87c8166f96019dcc6be193fe4bfbe7bda18f0e",
+      "sha256": "a112cb6f5eab3ca941ff28049cb31fbb7d30b13f202a2ca372282a15819b95ba",
       "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure."
     },
     "const.py": {

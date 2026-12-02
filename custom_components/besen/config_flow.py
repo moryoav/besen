@@ -14,7 +14,7 @@ from besen.exceptions import (
     NoConnectablePath,
 )
 from besen.models import BesenData
-from besen.udp import BesenUdpClient
+from besen.udp import PROBE_PORT, BesenUdpClient
 import probatio
 
 from homeassistant import config_entries
@@ -29,6 +29,7 @@ from homeassistant.const import (
     CONF_NAME,
     CONF_PASSWORD,
     CONF_PIN,
+    CONF_PORT,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
@@ -453,9 +454,11 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             host = user_input[CONF_HOST].strip()
             if not host:
                 return self._lan_form({"base": "cannot_connect"})
-            if entry is None and host != self._pending_data.get(CONF_HOST):
-                self._pending_data = {}
-                self._pending_title = "Besen"
+            if host != self._pending_data.get(CONF_HOST):
+                self._pending_data.pop(CONF_PORT, None)
+                if entry is None:
+                    self._pending_data = {}
+                    self._pending_title = "Besen"
             self._pending_data.update({CONF_HOST: host, CONF_PIN: pin})
             self._operation_step = "lan"
             return await self._start_operation(TRANSPORT_LAN)
@@ -659,13 +662,17 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     if fallback_endpoint is None and (
                         saved_host := self._pending_data.get(CONF_HOST)
                     ):
-                        fallback_endpoint = (saved_host, candidate.port)
+                        fallback_endpoint = (
+                            saved_host,
+                            self._pending_data.get(CONF_PORT, PROBE_PORT),
+                        )
+                    attempts = 4 if fallback_endpoint is not None else 3
                     # Association can continue after the BLE acknowledgement.
-                    for attempt in range(3):
+                    for attempt in range(attempts):
                         # Ignore the old endpoint so it cannot prevent discovery.
                         if hub.discovered.get(expected_serial) == previous_endpoint:
                             hub.discovered.pop(expected_serial, None)
-                        if attempt == 2 and fallback_endpoint is not None:
+                        if attempt == 3 and fallback_endpoint is not None:
                             # Routed networks may only support direct UDP.
                             candidate.host, candidate.port = fallback_endpoint
                         elif attempt:
@@ -673,11 +680,12 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         try:
                             await candidate.async_start()
                         except CannotConnect:
-                            if attempt == 2:
+                            if attempt == attempts - 1:
                                 raise
                         else:
                             break
                 else:
+                    candidate.port = self._pending_data.get(CONF_PORT, PROBE_PORT)
                     await candidate.async_start()
                 await candidate.async_wait_for_status(timeout=10)
                 await candidate.async_wait_for_heartbeat()
@@ -692,6 +700,10 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     self._operation_error = "already_configured"
                     return
                 self._pending_data[CONF_HOST] = candidate.host
+                if candidate.port == PROBE_PORT:
+                    self._pending_data.pop(CONF_PORT, None)
+                else:
+                    self._pending_data[CONF_PORT] = candidate.port
                 self._pending_data[CONF_SERIAL] = serial
                 if address == "lan:pending":
                     self._pending_data[CONF_ADDRESS] = f"lan:{serial}"

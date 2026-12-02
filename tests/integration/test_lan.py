@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from besen.client import BesenClient
 from besen.exceptions import CannotConnect, InvalidAuth
-from besen.udp import BesenUdpClient
+from besen.udp import PROBE_PORT, BesenUdpClient
 from probatio import to_field_list
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -27,6 +27,7 @@ from homeassistant.const import (
     CONF_NAME,
     CONF_PASSWORD,
     CONF_PIN,
+    CONF_PORT,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -74,7 +75,7 @@ def udp_client() -> Generator[Mock]:
     )
     client.is_connected = False
     client.host = HOST
-    client.port = 7248
+    client.port = PROBE_PORT
     client.async_wait_for_status = AsyncMock()
     client.async_wait_for_heartbeat = AsyncMock()
     with (
@@ -242,8 +243,13 @@ async def test_failed_wifi_reconfigure_preserves_entry(
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
+@pytest.mark.parametrize("discovery_attempt", [2, 3])
 async def test_wifi_rediscovers_charger_after_old_endpoint_times_out(
-    hass: HomeAssistant, mock_besen_client: Mock, udp_client: Mock, hub: Mock
+    hass: HomeAssistant,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    hub: Mock,
+    discovery_attempt: int,
 ) -> None:
     """Wi-Fi verification retries discovery instead of sticking to an old IP."""
     old_host = "192.0.2.99"
@@ -257,7 +263,7 @@ async def test_wifi_rediscovers_charger_after_old_endpoint_times_out(
     async def discover() -> None:
         assert SERIAL not in hub.discovered
         assert udp_client.host is None
-        if udp_client.async_start.await_count == 1:
+        if udp_client.async_start.await_count < discovery_attempt:
             hub.discovered[SERIAL] = old_endpoint
             udp_client.host = old_host
             raise CannotConnect("Old endpoint timed out")
@@ -280,7 +286,7 @@ async def test_wifi_rediscovers_charger_after_old_endpoint_times_out(
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_HOST] == HOST
-    assert udp_client.async_start.await_count == 2
+    assert udp_client.async_start.await_count == discovery_attempt
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
@@ -293,7 +299,7 @@ async def test_wifi_retains_lan_on_network_without_discovery(
     cached_endpoint: bool,
 ) -> None:
     """Fall back to direct UDP when discovery cannot traverse the network."""
-    endpoint = (HOST, 9000 if cached_endpoint else 7248)
+    endpoint = (HOST, 9000 if cached_endpoint else PROBE_PORT)
     if cached_endpoint:
         hub.discovered[SERIAL] = endpoint
     entry = MockConfigEntry(
@@ -315,7 +321,7 @@ async def test_wifi_retains_lan_on_network_without_discovery(
 
     async def login() -> None:
         assert SERIAL not in hub.discovered
-        if udp_client.async_start.await_count < 3:
+        if udp_client.async_start.await_count < 4:
             assert udp_client.host is None
             raise CannotConnect("Discovery unavailable")
         assert (udp_client.host, udp_client.port) == endpoint
@@ -338,9 +344,31 @@ async def test_wifi_retains_lan_on_network_without_discovery(
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_HOST] == HOST
     assert entry.data[CONF_TRANSPORT] == "lan"
-    assert udp_client.async_start.await_count == 3
+    assert entry.data.get(CONF_PORT) == (9000 if cached_endpoint else None)
+    assert udp_client.async_start.await_count == 4
     udp_client.async_wait_for_status.assert_awaited_once()
     udp_client.async_wait_for_heartbeat.assert_awaited_once()
+
+
+async def test_lan_start_uses_saved_udp_port(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, udp_client: Mock
+) -> None:
+    """Start on the verified UDP port with an empty discovery cache."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data={
+            **mock_config_entry.data,
+            CONF_TRANSPORT: "lan",
+            CONF_HOST: HOST,
+            CONF_SERIAL: SERIAL,
+            CONF_PORT: 9000,
+        },
+    )
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert udp_client.port == 9000
+    udp_client.async_start.assert_awaited_once()
 
 
 async def test_lan_switch_preserves_entry_and_entities(
