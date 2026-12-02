@@ -20,7 +20,7 @@ If this project is useful to you, you can support my work.
 
 Control and monitor Besen EV chargers locally over Bluetooth Low Energy or your LAN, without a cloud service. Chargers that use the EVSEMaster app may also work.
 
-**Besen Local** is a custom Home Assistant integration for local EV charger control. It uses the [`besen` Python package](https://github.com/moryoav/py-besen).
+**Besen Local** is a custom Home Assistant integration for local EV charger control. Its release ZIP includes the [`besen` charger client](https://github.com/moryoav/py-besen).
 
 ## Supported chargers and prerequisites
 
@@ -98,8 +98,14 @@ Each charger uses one active connection at a time. If LAN goes down and the char
 | Internal temperature, charging status, charging message | Enabled by default. |
 | Active connection | Diagnostic entity showing Wi-Fi, Bluetooth, or Disconnected. Enabled by default. |
 | Session current limit, scheduled start, charging time limit | Disabled by default. |
+| **Last session stop reason** | Enabled by default. Includes the reported starter and stopper, session ID, raw reason code and start/end times as attributes. |
 | External temperature, error state, plug state, output state, current state | Diagnostic entities; disabled by default. |
 | L1 voltage and current; L2/L3 voltage and current on three-phase chargers | Diagnostic entities; disabled by default. |
+
+The **Session start** sensor also exposes the reported session ID and starter.
+Participant values are the identifiers reported by the charger.
+**Last session stop reason** starts unknown after setup or reload and updates
+when the charger reports a session end over the active connection. See [session sensors](docs/session-sensors.md).
 
 Enable optional entities from the charger's device page. Use **Total energy** for cumulative consumption in the Energy dashboard; **Session energy** can reset between charging sessions.
 

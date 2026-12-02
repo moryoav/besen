@@ -7,11 +7,20 @@ import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
-from besen.exceptions import CannotConnect, CommandFailed, InvalidAuth
-from besen.models import BesenData, ChargerInfo, ChargeStatus
-from besen.udp import BesenUdpClient
 import pytest
 
+from custom_components.besen_local._client.exceptions import (
+    CannotConnect,
+    CommandFailed,
+    InvalidAuth,
+)
+from custom_components.besen_local._client.models import (
+    BesenData,
+    ChargerInfo,
+    ChargeStatus,
+    SessionRecord,
+)
+from custom_components.besen_local._client.udp import BesenUdpClient
 from custom_components.besen_local.connection import BesenConnection
 
 SERIAL = "8949281891483449"
@@ -163,6 +172,31 @@ async def test_outage_fallback_and_passive_recovery(connection):
     assert c.calls.index("stop:wifi") < c.calls.index("start:bluetooth")
     assert c.calls.index("stop:bluetooth") < len(c.calls) - 1
     remove()
+
+
+async def test_last_session_survives_fallback_and_lan_recovery(connection):
+    c = connection
+    first = SessionRecord(session_id="first", stop_reason_code=24)
+    second = SessionRecord(session_id="second", stop_reason_code=13)
+    third = SessionRecord(session_id="third", stop_reason_code=17)
+
+    await c.client.async_start()
+    assert c.client.state.last_session is None
+    c.primary.publish(c.primary.state.updated(last_session=first))
+    assert c.client.state.last_session == first
+
+    await failover(c)
+    assert c.client.active_connection == "bluetooth"
+    assert c.client.state.last_session == first
+    c.fallback.publish(c.fallback.state.updated(last_session=second))
+    assert c.client.state.last_session == second
+
+    await recover(c)
+    assert c.client.active_connection == "wifi"
+    assert c.client.state.last_session == second
+    c.primary.publish(c.primary.state.updated(last_session=third))
+    c.primary.publish(c.primary.state.updated(last_session=second))
+    assert c.client.state.last_session == third
 
 
 async def test_transient_outage_and_missing_bluetooth_path(connection):

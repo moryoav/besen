@@ -16,9 +16,13 @@ publish Marketplace releases and must match the integration manifest. Update
 
 The library was developed here until 0.4.8, so the older `library-vX.Y.Z` tags and
 releases remain in this repository. Newer library versions are released from
-moryoav/py-besen. To use one, raise the `besen` requirement in
-`custom_components/besen_local/manifest.json` and `dependency_override.development` in
-`core-baseline.json` once it is available on PyPI.
+moryoav/py-besen. Besen Local bundles the unmodified `src/besen` package from
+[py-besen v0.7.0](https://github.com/moryoav/py-besen/releases/tag/v0.7.0)
+at commit `ce301bcd01a02c59e1366444983eb0e200be0d6c` under
+`custom_components/besen_local/_client`, along with the MIT license and
+notices. To update it, replace that copy from a tagged library release, refresh
+this reference and the bundled file checksums in `core-baseline.json`, and run
+both projects' tests.
 
 Validate compatibility changes with
 regression tests and available device captures, and state any outstanding
@@ -78,15 +82,11 @@ git clone https://github.com/moryoav/besen.git
 cd besen
 ```
 
-Install the test dependencies and the library version required by the manifest:
+Install the test dependencies:
 
 ```bash
 python -m pip install -r requirements_test.txt
-python -m pip install $(python -c "import json; print(*json.load(open('custom_components/besen_local/manifest.json'))['requirements'])")
 ```
-
-To test against a local checkout of the library, install it afterwards with
-`python -m pip install -e ../py-besen`.
 
 The repository layout is:
 
@@ -121,8 +121,7 @@ Please keep pull requests focused. A good pull request should:
   Wi-Fi details, or personal Home Assistant configuration.
 
 For Marketplace releases, update `custom_components/besen_local/manifest.json` and
-`CHANGELOG.md`. Raise the integration's library requirement only after the new
-library version is available on PyPI.
+`CHANGELOG.md`. Check that the release ZIP includes the bundled charger client.
 
 ## Testing
 
@@ -205,6 +204,5 @@ help Home Assistant users control their own chargers safely and reliably.
 ## Marketplace validation
 
 The repository runs the standard HACS and Hassfest actions on every pull request.
-The manifest requires `besen` 0.6.1 or later. Check the library version required
-by the built-in integration before raising the library or Home Assistant
-minimum. See the [Marketplace catalog checklist](https://contributors.home-assistant.io/marketplace/guides/catalog/).
+The integration loads its bundled charger client through relative imports.
+See the [Marketplace catalog checklist](https://contributors.home-assistant.io/marketplace/guides/catalog/).

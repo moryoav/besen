@@ -3,13 +3,13 @@
 from datetime import timedelta
 from enum import StrEnum
 
-from besen.const import MAX_CHARGE_DURATION_MINUTES
 import probatio
 
 from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, service
 
+from ._client.const import MAX_CHARGE_DURATION_MINUTES
 from .const import DOMAIN
 
 

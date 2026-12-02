@@ -2,11 +2,12 @@
 
 from unittest.mock import AsyncMock, Mock, patch
 
-from besen.exceptions import CannotConnect, InvalidAuth
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+
+from custom_components.besen_local._client.exceptions import CannotConnect, InvalidAuth
 
 
 async def test_setup_entry_success(

@@ -1,6 +1,7 @@
 """Prefer LAN and hand over to Bluetooth without overlapping sessions."""
 
 import asyncio
+from collections import deque
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import datetime
@@ -8,10 +9,10 @@ import logging
 import time
 from typing import Literal
 
-from besen.client import BesenClient
-from besen.exceptions import CannotConnect, CommandFailed, InvalidAuth
-from besen.models import BesenData
-from besen.udp import BesenUdpClient
+from ._client.client import BesenClient
+from ._client.exceptions import CannotConnect, CommandFailed, InvalidAuth
+from ._client.models import BesenData, SessionRecord
+from ._client.udp import BesenUdpClient
 
 type Connection = Literal["wifi", "bluetooth", "disconnected"]
 
@@ -45,6 +46,8 @@ class BesenConnection:
         self._reachable = bluetooth_reachable
         self._logger = logger
         self._state = primary.state
+        self._session_records: deque[SessionRecord] = deque(maxlen=16)
+        self._active_record: SessionRecord | None = None
         self._active: BesenClient | None = None
         self._kind: Connection = "disconnected"
         self._ready = False
@@ -96,6 +99,20 @@ class BesenConnection:
         for listener in tuple(self._listeners):
             listener(data)
 
+    def _publish_active(self, data: BesenData) -> None:
+        # Keep only ends observed on a verified transport. An existing record
+        # in the returning client's snapshot belongs to its previous connection.
+        if data.available and data.authenticated:
+            record = data.last_session
+            if record != self._active_record:
+                self._active_record = record
+                if record is not None and record not in self._session_records:
+                    self._session_records.append(record)
+        last_session = self._session_records[-1] if self._session_records else None
+        if data.last_session != last_session:
+            data = data.updated(last_session=last_session)
+        self._publish(data)
+
     def _update(self, client: BesenClient, data: BesenData) -> None:
         if client is not self._active or self._connecting or self._stopping:
             return
@@ -104,7 +121,7 @@ class BesenConnection:
                 self._ready = False
             if not self._ready:
                 data = data.updated(available=False, authenticated=False)
-        self._publish(data)
+        self._publish_active(data)
 
     async def async_start(self) -> None:
         """Try Wi-Fi first, using reachable Bluetooth if the network is down."""
@@ -153,6 +170,7 @@ class BesenConnection:
     async def _activate(self, client: BesenClient, kind: Connection) -> None:
         await self._release()
         self._active = client
+        self._active_record = client.state.last_session
         self._kind = kind
         self._connecting = True
         self._remove_listener = client.add_listener(
@@ -176,7 +194,7 @@ class BesenConnection:
         self._unhealthy_since = None
         if kind == "wifi":
             self._failures = 0
-        self._publish(client.state)
+        self._publish_active(client.state)
         self._logger.debug("Besen active connection: %s", kind)
 
     async def _async_verify_lan_reconnect(self, timeout: float) -> bool:
@@ -192,7 +210,7 @@ class BesenConnection:
             return False
         self._ready = True
         self._unhealthy_since = None
-        self._publish(self.primary.state)
+        self._publish_active(self.primary.state)
         return True
 
     def _record_lan_failure(self) -> None:

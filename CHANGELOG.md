@@ -8,6 +8,21 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02 (Besen Local)
+
+### Added
+
+- Added a Last session stop reason sensor with the reported starter, stopper, session ID, raw reason code and start and end times. Retained the last observed stop reason through automatic Bluetooth fallback and LAN recovery.
+- Added the reported session ID and starter as attributes of Session start.
+
+### Changed
+
+- Bundled the `besen` 0.7.0 charger client in `besen_local.zip` so the integration uses its own copy.
+
+### Validation
+
+- Covered session reports, duplicate records, transport handovers and diagnostic redaction with automated tests. Physical charging-session validation remains pending.
+
 ## [1.0.1] - 2026-12-02 (Besen Local)
 
 ### Changed

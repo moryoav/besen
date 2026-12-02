@@ -2,10 +2,6 @@
   "repository": "home-assistant/core",
   "commit": "51489b4f27af336736036bb3d6393cdf08b658e0",
   "pull_request": 187382,
-  "dependency_override": {
-    "baseline": "besen==0.6.1",
-    "development": "besen>=0.6.1"
-  },
   "files": {
     "__init__.py": "1287b011c149c93e4567d0c18bdff39a765f3679e6208877e859c9242c3f620d",
     "config_flow.py": "e0c73c2ea2d80c66996e1b10e6e3cb9759fadaa7ec8dde1e0559ff8152f62bfe",
@@ -26,54 +22,114 @@
   },
   "development_overrides": {
     "__init__.py": {
-      "sha256": "fe087bc86b635ebfbb1c7a6bb3036b82e0c2529d3c4c1af8a50e73392852fc31",
-      "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener. Enable automatic fallback for LAN entries with a known Bluetooth address."
+      "sha256": "fbd82b0bb249ba384bb57297ed6e05a78f49116d884bd44b758de1e9742a9d96",
+      "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener. Enable automatic fallback for LAN entries with a known Bluetooth address. Import the bundled charger client."
     },
     "config_flow.py": {
-      "sha256": "ca8ba40f3623b5cd87be59d15b3147377f17b8460a58be783102f9801157390f",
-      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure. Verify replacement PINs via Bluetooth when the preferred LAN connection is unavailable."
+      "sha256": "170e4cd3290ff347025137f66028d0bde5c98f516788a067ac2caac480788b40",
+      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure. Verify replacement PINs via Bluetooth when the preferred LAN connection is unavailable. Import the bundled charger client."
     },
     "const.py": {
       "sha256": "b3d2ad316d81178a81a8779540560605147aa005382b498f257642c44abe736e",
       "reason": "Name the LAN transport and charger serial configuration fields. Register the separate Besen Local domain."
     },
     "coordinator.py": {
-      "sha256": "0ead60580dd068f8ed50bc22f8fd1ea55df566e5c645df292d94c7f929fd6ef0",
-      "reason": "Verify charger identity and uniqueness at startup, retain unfinished cleanup and serialize connection ownership across coordinator changes. Coordinate the active client across transport handovers and release it during cancelled setup. Report the actual connection for the diagnostic sensor."
+      "sha256": "716d010240df887497a772c9431e7d46b37f4a1beb3977e2250a1c791d5f8468",
+      "reason": "Verify charger identity and uniqueness at startup, retain unfinished cleanup and serialize connection ownership across coordinator changes. Coordinate the active client across transport handovers and release it during cancelled setup. Report the actual connection for the diagnostic sensor. Import the bundled charger client."
     },
     "diagnostics.py": {
-      "sha256": "dd09fd93b263bbebb13b1bbd3776e92ffc5262452f687fdf89bf69b4cde0fc82",
-      "reason": "Redact the LAN host from diagnostics. Keep session identifiers out of diagnostics when using newer library versions."
+      "sha256": "6797163dbfa6730dd62f2e9c2f0e9c711cf051784e2cc6d5873b9e2c17f2f42e",
+      "reason": "Redact the LAN host from diagnostics. Include observed session ends and redact session and participant identifiers."
     },
     "entity.py": {
       "sha256": "9c3131de1ea58a4294e266147f2932a3da6f9da5366d3f7f2fd3a45f1a7e9fd0",
       "reason": "Identify LAN chargers by serial while preserving existing Bluetooth device and entity identities."
     },
+    "icons.json": {
+      "reason": "Add an icon for the Last session stop reason sensor.",
+      "sha256": "d96edb6c8768bd7a450187c851eb3bdfec4c861b9c8b0684d5f1b3d3f1e2586c"
+    },
     "manifest.json": {
-      "sha256": "0cf43cf5fdbeb503ee79077949de4ae749f0aaffc2d4fbe4c5e9e874c6fedbcc",
-      "reason": "Keep custom integration packaging compatible with supported stable Home Assistant releases. Publish the separate Besen Local domain with a minimum library version and EV charging category."
+      "sha256": "d5d79ed29d212e45ef4b075f723e1dd7a7fc94473273997445751d71b7a42cdf",
+      "reason": "Publish the Besen Local domain and EV charging category. Load the bundled charger client."
+    },
+    "number.py": {
+      "reason": "Import the bundled charger client.",
+      "sha256": "1caeafefedc61e7330319fa0ba4e7d56479e74f0c152cbbeb970505366adb101"
     },
     "quality_scale.yaml": {
       "sha256": "f53f150a1f673c8a3e04147c56eb9f9ec4afe1c4fe106ea1b5161a80dd4faee5",
       "reason": "Track the transport reconfiguration flow and LAN networking documentation."
     },
+    "select.py": {
+      "reason": "Import the bundled charger client.",
+      "sha256": "a332a2d1985f91eca3250eb3126f2a3f908e747770293ccfb70b690b84ce7b89"
+    },
     "sensor.py": {
-      "reason": "Add the Active connection diagnostic sensor.",
-      "sha256": "d94bfb8eaab441fe936847003e79e5388eaa5640a7d5cfdecdbded3e5587df02"
+      "reason": "Add the Active connection diagnostic sensor. Expose the last observed session stop reason and reported session metadata. Import the bundled charger client.",
+      "sha256": "ea756a171c8d8a4c54c8416a0371b35be71b418bc4cf14f913b31b6545b2e370"
+    },
+    "services.py": {
+      "reason": "Import the bundled charger client.",
+      "sha256": "7366f612c81b9df6e1376c394b3824ce0bdade6044c2d2b119c0472e007fa684"
     },
     "strings.json": {
-      "sha256": "a4e594eea7a733aa43fd4073a8d77dfe6d856075b23302c77b89608560b4cd73",
-      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure. Translate the Active connection sensor states."
+      "sha256": "ad59c2b5e7615179b05bb2a2c8bb3a7ebd9478c848c35d2d4409540aa94e88bf",
+      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure. Translate the Active connection sensor states. Translate the session stop reason sensor and its states."
     }
   },
   "development_additions": {
     "lan.py": {
-      "sha256": "1898988a27177e637831475d56edf220b49fe32e9a9556c416cd7ded6f78be7b",
-      "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it. Retain a listener reference during bind failures for entries that can fall back to Bluetooth."
+      "sha256": "10f6b6c4806f52fca4ede069d59c0a41838081756c65bdecc526bfc680854cb5",
+      "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it. Retain a listener reference during bind failures for entries that can fall back to Bluetooth. Import the bundled charger client."
     },
     "connection.py": {
-      "sha256": "943aa7bebdc93581dcf6adb56f686a52a2011c48b7c7d4106cbb925b431ff2c4",
-      "reason": "Verify and switch the only active charger session while preserving the configured preference."
+      "sha256": "e9f23d01e43f5bc31d91f0e1788a77de3794e0ae57673776e0172944eb92e270",
+      "reason": "Verify and switch the only active charger session while preserving the configured preference. Retain the last observed session end across handovers. Import the bundled charger client."
+    },
+    "_client/__init__.py": {
+      "sha256": "7b9ad8b6c7716dbc9b2e1334b64560e543113ba2f3d491f2cfdf6da79f3f108e",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/client.py": {
+      "sha256": "4b446a226d3c2bf1d19f3a40adba5405d29aee09e26b51bce98e662b4cfb2ec3",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/const.py": {
+      "sha256": "075efa9cbc99b82ef468a2f309a2797edab20d04c1c6cc52d975eeb78634e0d8",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/exceptions.py": {
+      "sha256": "c5c7a895cebb1922a1e808bc0751def5c75a2a4f9a4e310547ed8f942f4aa699",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/LICENSE": {
+      "sha256": "6b1ecd0a3af954c62937687c1a0a6732ac111ac5d83fba23ec2fbe5dfa7a9d98",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/models.py": {
+      "sha256": "55f4b4ee8e2c05a0343ab4b8cb1e107677dc980e4820e20348ddbbcad50fa8dd",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/NOTICE.md": {
+      "sha256": "6d1a8f95e2b0f87d67fc3a40502cbc62016aca95295b89193bd23856ded07a86",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/protocol.py": {
+      "sha256": "85c8e88589fbdcc66fe3f507d23cf8b2300ef821eaa056017f0f1fa352c1b4d5",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/py.typed": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/udp.py": {
+      "sha256": "939b4376e225d0a267ccbc0931ea9cc1b1f886a6946c0faab59fd7389477da11",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
+    },
+    "_client/wifi.py": {
+      "sha256": "d11090880d0a8da7d97e25356a15298527c97cefb54a460676750ac550e69ea0",
+      "reason": "Bundle the upstream py-besen 0.7.0 charger client with its license and notices."
     }
   }
 }

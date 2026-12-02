@@ -43,6 +43,11 @@ LAN changes in 0.6.0 cover transport setup, configuration forms, shared listener
 
 ## Upgrade notes
 
+Besen Local 1.1.0 bundles the `besen` 0.7.0 client. Development overrides
+cover the private client imports, the stop-reason sensor and its translations
+and icon, diagnostic redaction, and preserving the last observed record
+across transport changes.
+
 Status sensor states and temperature options now use Core's stable lowercase IDs. Automations comparing raw values such as `Start`, `Connected Locked`, or `Fahrenheit` must use the corresponding Core IDs (`start`, `connected_locked`, `fahrenheit`). Existing entity IDs are retained where possible; new installations use Core names and defaults.
 
 Language, device-name editing, brightness, extra sensors, and the old configuration/diagnostics flows are intentionally removed. The old clock option is ignored and removed; Core's default clock synchronization applies.

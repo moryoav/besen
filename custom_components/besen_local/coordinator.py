@@ -9,10 +9,6 @@ import logging
 from typing import TYPE_CHECKING, override
 from weakref import WeakValueDictionary
 
-from besen.client import BesenClient
-from besen.exceptions import CannotConnect, CommandFailed
-from besen.models import BesenData
-
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
@@ -22,6 +18,9 @@ from homeassistant.helpers.singleton import singleton
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from ._client.client import BesenClient
+from ._client.exceptions import CannotConnect, CommandFailed
+from ._client.models import BesenData
 from .connection import BesenConnection, Connection
 from .const import CONF_SERIAL, DOMAIN
 from .lan import async_release_udp_hub

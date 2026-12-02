@@ -5,16 +5,6 @@ from collections.abc import Mapping
 import logging
 from typing import TYPE_CHECKING, Any, override
 
-from besen.client import BesenClient
-from besen.const import DEFAULT_PIN
-from besen.exceptions import (
-    CannotConnect,
-    CommandFailed,
-    InvalidAuth,
-    NoConnectablePath,
-)
-from besen.models import BesenData
-from besen.udp import PROBE_PORT, BesenUdpClient
 import probatio
 
 from homeassistant import config_entries
@@ -34,6 +24,16 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 
+from ._client.client import BesenClient
+from ._client.const import DEFAULT_PIN
+from ._client.exceptions import (
+    CannotConnect,
+    CommandFailed,
+    InvalidAuth,
+    NoConnectablePath,
+)
+from ._client.models import BesenData
+from ._client.udp import PROBE_PORT, BesenUdpClient
 from .const import (
     CONF_SERIAL,
     CONF_TRANSPORT,

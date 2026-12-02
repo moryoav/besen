@@ -2,9 +2,6 @@
 
 import logging
 
-from besen.client import BesenClient
-from besen.exceptions import CannotConnect, InvalidAuth
-from besen.udp import PROBE_PORT, BesenUdpClient
 from bleak.backends.device import BLEDevice
 
 from homeassistant.components import bluetooth
@@ -16,6 +13,9 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from ._client.client import BesenClient
+from ._client.exceptions import CannotConnect, InvalidAuth
+from ._client.udp import PROBE_PORT, BesenUdpClient
 from .connection import BesenConnection
 from .const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN, PLATFORMS, TRANSPORT_LAN
 from .coordinator import BesenCoordinator
