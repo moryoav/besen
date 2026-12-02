@@ -30,7 +30,7 @@
       "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener."
     },
     "config_flow.py": {
-      "sha256": "a112cb6f5eab3ca941ff28049cb31fbb7d30b13f202a2ca372282a15819b95ba",
+      "sha256": "c9f724bf84e4b2ab13029eba64d0375cc9b3ef49ab90aa57605d2214cd98a5a4",
       "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure."
     },
     "const.py": {

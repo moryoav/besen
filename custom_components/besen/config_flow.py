@@ -686,7 +686,19 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             break
                 else:
                     candidate.port = self._pending_data.get(CONF_PORT, PROBE_PORT)
-                    await candidate.async_start()
+                    try:
+                        await candidate.async_start()
+                    except CannotConnect:
+                        if candidate.port == PROBE_PORT:
+                            raise
+                        if expected_serial is not None and hub.discovered.get(
+                            expected_serial
+                        ) == (candidate.host, candidate.port):
+                            hub.discovered.pop(expected_serial, None)
+                        # A charger can return to its default command port.
+                        candidate.host = self._pending_data[CONF_HOST]
+                        candidate.port = PROBE_PORT
+                        await candidate.async_start()
                 await candidate.async_wait_for_status(timeout=10)
                 await candidate.async_wait_for_heartbeat()
                 serial = candidate.state.info.serial

@@ -371,6 +371,45 @@ async def test_lan_start_uses_saved_udp_port(
     udp_client.async_start.assert_awaited_once()
 
 
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_lan_reconfigure_recovers_default_udp_port(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, udp_client: Mock, hub: Mock
+) -> None:
+    """Let Reconfigure recover when a charger returns to the default port."""
+    flow = flow_for(hass, mock_config_entry)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data={
+            **mock_config_entry.data,
+            CONF_TRANSPORT: "lan",
+            CONF_HOST: HOST,
+            CONF_SERIAL: SERIAL,
+            CONF_PORT: 9000,
+        },
+    )
+    await flow.async_step_reconfigure()
+    hub.discovered[SERIAL] = (HOST, 9000)
+
+    async def login() -> None:
+        if udp_client.async_start.await_count == 1:
+            assert udp_client.port == 9000
+            raise CannotConnect("The saved port stopped responding")
+        assert SERIAL not in hub.discovered
+        assert udp_client.host == HOST
+        assert udp_client.port == PROBE_PORT
+
+    udp_client.async_start.side_effect = login
+    await flow.async_step_lan({CONF_HOST: HOST, CONF_PIN: FIXTURE_PIN})
+    await flow._operation_task
+    assert (await flow.async_step_connect())[
+        "type"
+    ] is FlowResultType.SHOW_PROGRESS_DONE
+    result = await flow.async_step_connection_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert CONF_PORT not in mock_config_entry.data
+    assert udp_client.async_start.await_count == 2
+
+
 async def test_lan_switch_preserves_entry_and_entities(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
