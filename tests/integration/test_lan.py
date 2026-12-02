@@ -74,6 +74,7 @@ def udp_client() -> Generator[Mock]:
     )
     client.is_connected = False
     client.host = HOST
+    client.port = 7248
     client.async_wait_for_status = AsyncMock()
     client.async_wait_for_heartbeat = AsyncMock()
     with (
@@ -280,6 +281,66 @@ async def test_wifi_rediscovers_charger_after_old_endpoint_times_out(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_HOST] == HOST
     assert udp_client.async_start.await_count == 2
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+@pytest.mark.parametrize("cached_endpoint", [False, True])
+async def test_wifi_retains_lan_on_network_without_discovery(
+    hass: HomeAssistant,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    hub: Mock,
+    cached_endpoint: bool,
+) -> None:
+    """Fall back to direct UDP when discovery cannot traverse the network."""
+    endpoint = (HOST, 9000 if cached_endpoint else 7248)
+    if cached_endpoint:
+        hub.discovered[SERIAL] = endpoint
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_ADDRESS: FIXTURE_ADDRESS,
+            CONF_HOST: HOST,
+            CONF_PIN: FIXTURE_PIN,
+            CONF_SERIAL: SERIAL,
+            CONF_TRANSPORT: "lan",
+        },
+        unique_id=FIXTURE_ADDRESS,
+    )
+    entry.add_to_hass(hass)
+    udp_client.host = None
+    mock_besen_client.state = charger_state().updated(
+        info=charger_state().info.updated(serial=SERIAL, feature=WIFI_FEATURE)
+    )
+
+    async def login() -> None:
+        assert SERIAL not in hub.discovered
+        if udp_client.async_start.await_count < 3:
+            assert udp_client.host is None
+            raise CannotConnect("Discovery unavailable")
+        assert (udp_client.host, udp_client.port) == endpoint
+
+    udp_client.async_start.side_effect = login
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "wifi"}
+    )
+    with patch("custom_components.besen.config_flow.WIFI_COMMIT_DELAY", 0):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_SSID: "Test network", CONF_PASSWORD: "changed-password"},
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data[CONF_HOST] == HOST
+    assert entry.data[CONF_TRANSPORT] == "lan"
+    assert udp_client.async_start.await_count == 3
+    udp_client.async_wait_for_status.assert_awaited_once()
+    udp_client.async_wait_for_heartbeat.assert_awaited_once()
 
 
 async def test_lan_switch_preserves_entry_and_entities(

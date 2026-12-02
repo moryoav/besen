@@ -655,12 +655,20 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
                 if credentials is not None:
                     assert expected_serial is not None
+                    fallback_endpoint = previous_endpoint
+                    if fallback_endpoint is None and (
+                        saved_host := self._pending_data.get(CONF_HOST)
+                    ):
+                        fallback_endpoint = (saved_host, candidate.port)
                     # Association can continue after the BLE acknowledgement.
                     for attempt in range(3):
                         # Ignore the old endpoint so it cannot prevent discovery.
                         if hub.discovered.get(expected_serial) == previous_endpoint:
                             hub.discovered.pop(expected_serial, None)
-                        if attempt:
+                        if attempt == 2 and fallback_endpoint is not None:
+                            # Routed networks may only support direct UDP.
+                            candidate.host, candidate.port = fallback_endpoint
+                        elif attempt:
                             candidate.host = None
                         try:
                             await candidate.async_start()
