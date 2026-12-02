@@ -1,4 +1,4 @@
-# Besen for Home Assistant
+# Besen / EVSEMaster for Home Assistant
 
 [![GitHub Release][release-badge]][release-url]
 [![HACS][hacs-badge]][hacs-url]
@@ -19,7 +19,7 @@ Support ongoing development and maintenance by donating on Ko-fi or sponsoring t
 
 ---
 
-Control and monitor Besen EV chargers locally over Bluetooth Low Energy or your LAN, without a cloud service.
+Control and monitor Besen EV chargers locally over Bluetooth Low Energy or your LAN, without a cloud service. Chargers that use the EVSEMaster app may also work.
 
 This repository contains the **Besen Home Assistant integration**, installable through HACS. Communication with the charger is handled by the [**`besen` Python package**](https://github.com/moryoav/py-besen), which also powers the built-in Besen integration in Home Assistant Core.
 
@@ -36,12 +36,28 @@ New features and fixes are developed here first, then submitted to Home Assistan
 
 ## Supported chargers and prerequisites
 
-The project has been verified with the **Besen BS20** and supports single-phase and three-phase charger data. Other Besen chargers advertising as `ACP#...` and using the same Bluetooth protocol may also work.
+I tested this integration with a **Besen BS20** that uses EVSEMaster. The integration supports single-phase and three-phase charger data.
+
+The [community compatibility thread](https://community.home-assistant.io/t/electric-vehicle-wall-chargers-looking-for-testers/1026962) lists these potential EVSEMaster chargers. Compatibility can depend on the model, firmware and connection type.
+
+| Brand | Models to test |
+| --- | --- |
+| Telestar | EC 311 S, EC 311 S6 |
+| Morec | MC20CAPP, MC20AAPP, F30APP, WB20AAPP |
+| evseODM | EVSEMaster-enabled chargers from evse.com |
+| ESM | ESM11WALLKFW |
+| Wissenergy | 7.4 kW wallbox, CC30 11 kW |
+| EV Power | SlimLine Smart 7 kW, SlimLine Smart 22 kW (New Zealand) |
+| Ocular | OC20, LTE Plus |
+| Besenergy | BC-T1-APP-32 |
+| Besen | BS30, BS40, SQ20, CC40 (check that your unit uses EVSEMaster) |
+
+Some Besen models also come in [EVSE Pro configurations](https://www.besen-group.com/app-ev-charger/). If you try the integration, share your model, app name, firmware version and test results in the community thread. Reports of chargers that could not connect are useful too.
 
 Before setup, have:
 
 - The charger's **6-digit PIN**.
-- For Bluetooth: a supported Bluetooth adapter or an **ESPHome Bluetooth proxy with active connections enabled**, within range of the charger. Disconnect any phone app, MQTT bridge, or other client already connected to it.
+- For Bluetooth: a charger that advertises a name starting with `ACP#` and a supported Bluetooth adapter or an **ESPHome Bluetooth proxy with active connections enabled** within range. Disconnect any phone app, MQTT bridge, or other client already connected to the charger.
 - For LAN: a charger already connected to Wi-Fi, its IP address or hostname, and UDP connectivity between the charger and Home Assistant. A Bluetooth adapter is not needed for LAN control.
 
 ## Installation
