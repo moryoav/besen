@@ -4,13 +4,13 @@ import logging
 
 from besen.client import BesenClient
 from besen.exceptions import CannotConnect, InvalidAuth
-from besen.udp import BesenUdpClient
+from besen.udp import PROBE_PORT, BesenUdpClient
 from bleak.backends.device import BLEDevice
 
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import BluetoothReachabilityIntent
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_NAME, CONF_PIN
+from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_NAME, CONF_PIN, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
@@ -86,6 +86,7 @@ async def async_setup_entry(
             host=entry.data[CONF_HOST],
             serial=entry.data[CONF_SERIAL],
         )
+        client.port = entry.data.get(CONF_PORT, PROBE_PORT)
     else:
         client = BesenClient(
             address=address,

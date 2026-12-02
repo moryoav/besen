@@ -26,12 +26,12 @@
   },
   "development_overrides": {
     "__init__.py": {
-      "sha256": "30c4964a77a5c875d0514bb34c6d0bb985a28f043f4521267d0654819e3e9606",
+      "sha256": "43d8ca6ac1df52796a65e710cf0087edf44cf97ceeae7c217cf9115e969e98e8",
       "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener."
     },
     "config_flow.py": {
-      "sha256": "1de1fd4d92073d032dcaf795fd6db589c5fddc0c93914c0431dad252b8fd3318",
-      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows."
+      "sha256": "c9f724bf84e4b2ab13029eba64d0375cc9b3ef49ab90aa57605d2214cd98a5a4",
+      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure."
     },
     "const.py": {
       "sha256": "fb662a8fe17ef6dd21a82f58ac37cae2254abfde78d2ae78ac2518cbf134456e",
@@ -58,8 +58,8 @@
       "reason": "Track the transport reconfiguration flow and LAN networking documentation."
     },
     "strings.json": {
-      "sha256": "80e5b68cda3727ca1ce5b0791465570a22be86e98588275868ba85b2b13d726a",
-      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors."
+      "sha256": "bfe10ae1a205819e6a10ac7307b8fe521956e766f2d7b9b8c07c047546b7b6ff",
+      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure."
     }
   },
   "development_additions": {
