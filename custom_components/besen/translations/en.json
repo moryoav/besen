@@ -121,6 +121,14 @@
             }
         },
         "sensor": {
+            "active_connection": {
+                "name": "Active connection",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "disconnected": "Disconnected",
+                    "wifi": "Wi-Fi"
+                }
+            },
             "charging_message": {
                 "name": "Charging message",
                 "state": {

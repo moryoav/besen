@@ -13,6 +13,7 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 ### Added
 
 - Added automatic Bluetooth fallback for LAN entries with a saved Bluetooth address. Return to LAN when communication recovers and keep one active session per charger.
+- Added an Active connection diagnostic sensor that reports Wi-Fi, Bluetooth, or Disconnected.
 
 ## [0.7.0] - 2026-12-02 (custom integration)
 

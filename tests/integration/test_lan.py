@@ -373,6 +373,8 @@ async def test_lan_start_uses_saved_udp_port(
     await hass.async_block_till_done()
     assert udp_client.port == 9000
     udp_client.async_start.assert_awaited_once()
+    assert (state := hass.states.get("sensor.garage_active_connection")) is not None
+    assert state.state == "wifi"
 
 
 @pytest.mark.parametrize("bind_fails", [False, True])
@@ -409,6 +411,8 @@ async def test_lan_entry_starts_on_bluetooth_when_lan_is_unreachable(
     assert isinstance(coordinator.client, BesenConnection)
     assert coordinator.client.active_connection == "bluetooth"
     assert coordinator.data is mock_besen_client.state
+    assert (state := hass.states.get("sensor.garage_active_connection")) is not None
+    assert state.state == "bluetooth"
     assert mock_config_entry.data[CONF_TRANSPORT] == "lan"
     udp_client.async_stop.assert_awaited_once()
     mock_besen_client.async_start.assert_awaited_once()

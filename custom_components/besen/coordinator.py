@@ -22,12 +22,12 @@ from homeassistant.helpers.singleton import singleton
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from .connection import BesenConnection, Connection
 from .const import CONF_SERIAL, DOMAIN
 from .lan import async_release_udp_hub
 
 if TYPE_CHECKING:
     from . import BesenConfigEntry
-    from .connection import BesenConnection
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -182,6 +182,15 @@ class BesenCoordinator(DataUpdateCoordinator[BesenData]):
         self._connection_lock = asyncio.Lock()
         self._connection_state = async_get_connection_state(hass, config_entry.entry_id)
         self._uses_lan = uses_lan
+
+    @property
+    def active_connection(self) -> Connection:
+        """Return the current authenticated transport of this charger."""
+        if isinstance(self.client, BesenConnection):
+            return self.client.active_connection
+        if not self.data.available or not self.data.authenticated:
+            return "disconnected"
+        return "wifi" if self._uses_lan else "bluetooth"
 
     async def async_start(self) -> None:
         """Start listening to charger updates."""
