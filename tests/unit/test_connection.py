@@ -24,6 +24,7 @@ from custom_components.besen_local._client.udp import BesenUdpClient
 from custom_components.besen_local.connection import BesenConnection
 
 SERIAL = "8949281891483449"
+HOST = "192.0.2.10"
 
 
 def stub_client(kind: str, owners: set[str], calls: list[str]) -> Mock:
@@ -31,8 +32,9 @@ def stub_client(kind: str, owners: set[str], calls: list[str]) -> Mock:
     client = Mock(spec=BesenUdpClient)
     client.address = "AA:BB"
     client.pin = "123456"
+    client.host = HOST
     client._charge_start_response = None
-    client.hub = SimpleNamespace(last_seen={})
+    client.hub = SimpleNamespace(last_seen={}, discovered={})
     client.state = BesenData(info=ChargerInfo(address=client.address, serial=SERIAL))
     client.is_connected = False
     listeners = []
@@ -120,6 +122,7 @@ async def failover(c):
 async def recover(c):
     async with c.client._operation_lock:
         c.client._next_lan_trial = 0
+        c.primary.hub.discovered[SERIAL] = (HOST, 7248)
         c.primary.hub.last_seen[SERIAL] = time.monotonic()
         await c.client._tick()
 
@@ -240,6 +243,33 @@ async def test_dwell_and_quiet_lan_periodic_recovery(connection):
     c.client._forced_lan_trial = 0
     await c.client._tick()
     assert c.client.active_connection == "wifi"  # Bounded periodic trial.
+
+
+@pytest.mark.parametrize("configured_host", [HOST, "charger.example.test"])
+async def test_fallback_waits_for_an_announcement_from_the_configured_address(
+    connection, configured_host
+):
+    c = connection
+    c.primary.host = configured_host
+    await c.client.async_start()
+    await failover(c)
+
+    loop = asyncio.get_running_loop()
+    addresses = await loop.getaddrinfo(HOST, None)
+    with patch.object(loop, "getaddrinfo", return_value=addresses):
+        async with c.client._operation_lock:
+            c.client._next_lan_trial = 0
+            c.primary.hub.discovered[SERIAL] = ("192.0.2.20", 7248)
+            c.primary.hub.last_seen[SERIAL] = time.monotonic()
+            await c.client._tick()
+            assert c.client.active_connection == "bluetooth"
+            c.fallback.async_stop.assert_not_awaited()
+
+            c.primary.hub.discovered[SERIAL] = (HOST, 7248)
+            c.primary.hub.last_seen[SERIAL] = time.monotonic()
+            await c.client._tick()
+    assert c.client.active_connection == "wifi"
+    assert c.owners == {"wifi"}
 
 
 async def test_failed_recovery_restores_bluetooth_and_backs_off(connection):

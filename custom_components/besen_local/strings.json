@@ -37,11 +37,13 @@
       "lan": {
         "data": {
           "host": "Charger address",
-          "pin": "Charger PIN"
+          "pin": "Charger PIN",
+          "use_bluetooth_instead": "Use Bluetooth instead"
         },
         "data_description": {
           "host": "The IP address or hostname of this charger on your local network.",
-          "pin": "The 6-digit PIN configured on the charger."
+          "pin": "The 6-digit PIN configured on the charger.",
+          "use_bluetooth_instead": "Finish setup with the Bluetooth connection you already verified."
         },
         "description": "Enter this charger's IP address or hostname and its 6-digit PIN. Allow UDP port 28376 to Home Assistant and UDP traffic to the charger's port, normally 7248. The charger must already be connected to Wi-Fi. Only the selected connection is used.",
         "title": "Use LAN"

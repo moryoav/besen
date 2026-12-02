@@ -6,7 +6,7 @@ The custom integration can use local UDP messages for the same entities and cont
 
 Select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a saved Bluetooth address. Enter your 2.4 GHz network name and password. Home Assistant sends them over Bluetooth without storing the network name or password in the entry. If you select **Use LAN after setup**, confirm the charger's IP address or hostname on the next screen. Look for its address in your router's connected devices. Home Assistant verifies authenticated LAN status and a heartbeat before saving the connection.
 
-Clear **Use LAN after setup** to continue controlling the charger over Bluetooth. If verification fails, Home Assistant keeps the saved connection settings. The charger may already have applied the new Wi-Fi credentials. Check that it joined the network and can reach Home Assistant over UDP before retrying.
+Clear **Use LAN after setup** or select **Use Bluetooth instead** on the address form to finish with Bluetooth control. If verification fails, Home Assistant keeps the saved connection settings. The charger may already have applied the new Wi-Fi credentials. Check that it joined the network and can reach Home Assistant over UDP before retrying.
 
 ## Add a charger
 

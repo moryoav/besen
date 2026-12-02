@@ -197,6 +197,78 @@ async def test_wifi_from_bluetooth_setup(
     assert udp_client.async_wait_for_heartbeat.await_count == int(use_lan)
 
 
+@pytest.mark.usefixtures("mock_setup_entry")
+@pytest.mark.parametrize("lan_failure", [None, "pin", "cleanup"])
+async def test_wifi_can_finish_with_verified_bluetooth(
+    hass: HomeAssistant,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    lan_failure: str | None,
+) -> None:
+    """Finish the same setup with its verified PIN, even after a failed LAN try."""
+    state = charger_state()
+    mock_besen_client.state = state.updated(
+        info=state.info.updated(serial=SERIAL, feature=WIFI_FEATURE)
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=FAKE_SERVICE_INFO
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
+    )
+    with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_SSID: "Test network", CONF_PASSWORD: "test-password"},
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    assert result["step_id"] == "lan"
+    fields = {
+        field["name"]: field
+        for field in to_field_list(
+            result["data_schema"], custom_serializer=cv.custom_serializer
+        )
+    }
+    assert not fields[CONF_HOST].get("required", False)
+    if lan_failure:
+        udp_client.async_start.side_effect = InvalidAuth("Wrong PIN")
+        if lan_failure == "cleanup":
+            udp_client.async_stop.side_effect = [
+                CannotConnect("Release failed"),
+                CannotConnect("Release still pending"),
+                None,
+            ]
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: HOST, CONF_PIN: "654321"}
+        )
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+        assert result["errors"] == {
+            "base": "cannot_connect" if lan_failure == "cleanup" else "invalid_auth"
+        }
+        udp_client.async_stop.assert_awaited_once()
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"use_bluetooth_instead": True}
+    )
+    if lan_failure == "cleanup":
+        assert result["step_id"] == "lan"
+        assert result["errors"] == {"base": "cannot_connect"}
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"use_bluetooth_instead": True}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_ADDRESS] == FIXTURE_ADDRESS
+    assert result["data"][CONF_SERIAL] == SERIAL
+    assert result["data"][CONF_PIN] == FIXTURE_PIN
+    assert result["data"][CONF_TRANSPORT] == "bluetooth"
+    assert CONF_HOST not in result["data"]
+    assert CONF_SSID not in result["data"]
+    assert CONF_PASSWORD not in result["data"]
+    assert udp_client.async_start.await_count == int(lan_failure is not None)
+
+
 @pytest.mark.parametrize("wrong_serial", [False, True])
 async def test_failed_wifi_reconfigure_preserves_entry(
     hass: HomeAssistant,

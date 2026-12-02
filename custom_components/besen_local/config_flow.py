@@ -60,6 +60,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 CONF_SETUP_WIFI = "setup_wifi"
 CONF_SSID = "ssid"
+CONF_USE_BLUETOOTH = "use_bluetooth_instead"
 CONF_USE_LAN = "use_lan"
 WIFI_COMMIT_DELAY = 5
 WIFI_CAPABILITY_TIMEOUT = 8
@@ -178,7 +179,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._operation_error: str | None = None
         self._operation_step = "lan"
         self._wifi_use_lan = True
-        self._wifi_pending_lan = False
+        self._wifi_bluetooth_data: dict[str, Any] | None = None
         self._removed = False
         self._connection: BesenConnectionState | None = None
 
@@ -446,18 +447,31 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Validate a LAN host and PIN before selecting LAN."""
         if user_input is not None:
+            if self._wifi_bluetooth_data is not None and user_input.get(
+                CONF_USE_BLUETOOTH
+            ):
+                assert self._connection is not None
+                try:
+                    async with self._connection.lock:
+                        await self._connection.async_cleanup()
+                except CannotConnect:
+                    return self._lan_form({"base": "cannot_connect"})
+                self._pending_data = self._wifi_bluetooth_data
+                self._wifi_bluetooth_data = None
+                self._operation_error = None
+                return await self.async_step_connection_done()
             entry = self._current_entry()
             if entry and not self._pending_data.get(CONF_SERIAL):
                 return self._lan_form({"base": "identity_unknown"})
-            pin = user_input[CONF_PIN]
+            pin = user_input.get(CONF_PIN, "")
             if len(pin) != 6 or not (pin.isascii() and pin.isdecimal()):
                 return self._lan_form({"base": "invalid_auth"})
-            host = user_input[CONF_HOST].strip()
+            host = user_input.get(CONF_HOST, "").strip()
             if not host:
                 return self._lan_form({"base": "cannot_connect"})
             if host != self._pending_data.get(CONF_HOST):
                 self._pending_data.pop(CONF_PORT, None)
-                if entry is None and not self._wifi_pending_lan:
+                if entry is None and self._wifi_bluetooth_data is None:
                     self._pending_data = {}
                     self._pending_title = "Besen"
             self._pending_data.update({CONF_HOST: host, CONF_PIN: pin})
@@ -466,18 +480,22 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self._lan_form({})
 
     def _lan_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        field = (
+            probatio.Optional
+            if self._wifi_bluetooth_data is not None
+            else probatio.Required
+        )
+        fields: dict[Any, Any] = {
+            field(CONF_HOST, default=self._pending_data.get(CONF_HOST, "")): str,
+            field(
+                CONF_PIN, default=self._pending_data.get(CONF_PIN, DEFAULT_PIN)
+            ): PIN_SCHEMA,
+        }
+        if self._wifi_bluetooth_data is not None:
+            fields[probatio.Optional(CONF_USE_BLUETOOTH, default=False)] = bool
         return self.async_show_form(
             step_id="lan",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required(
-                        CONF_HOST, default=self._pending_data.get(CONF_HOST, "")
-                    ): str,
-                    probatio.Required(
-                        CONF_PIN, default=self._pending_data.get(CONF_PIN, DEFAULT_PIN)
-                    ): PIN_SCHEMA,
-                }
-            ),
+            data_schema=probatio.Schema(fields),
             errors=errors,
         )
 
@@ -714,7 +732,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 self._operation_error = (
                     "lan_unverified"
-                    if self._wifi_pending_lan
+                    if self._wifi_bluetooth_data is not None
                     else "cannot_connect"
                 )
         except Exception as err:
@@ -821,7 +839,11 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         ):
             return self.async_abort(reason="already_configured")
         if self._operation_step == "wifi" and self._wifi_use_lan:
-            self._wifi_pending_lan = True
+            self._wifi_bluetooth_data = {
+                **self._pending_data,
+                CONF_TRANSPORT: TRANSPORT_BLUETOOTH,
+            }
+            self._operation_step = "lan"
             return self._lan_form({})
         if entry:
             assert self._connection is not None

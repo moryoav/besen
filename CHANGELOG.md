@@ -14,6 +14,11 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 - Bundled the [py-besen 0.8.0 charger client](https://github.com/moryoav/py-besen/releases/tag/v0.8.0) with fixes for scheduled charging, Bluetooth notification handling, and LAN reconnects.
 - Confirmed the LAN address before verifying the charger after Bluetooth Wi-Fi setup. Use a DHCP reservation or hostname to keep the configured endpoint stable.
+- Offered a way to finish verified Bluetooth setup when the LAN address is unavailable.
+
+### Fixed
+
+- Kept the Bluetooth fallback active when an announcement comes from a different LAN address than the one configured.
 
 ## [1.1.0] - 2026-12-02 (Besen Local)
 

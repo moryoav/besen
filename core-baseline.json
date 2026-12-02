@@ -26,7 +26,7 @@
       "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener. Enable automatic fallback for LAN entries with a known Bluetooth address. Import the bundled charger client."
     },
     "config_flow.py": {
-      "sha256": "b389a0d07ee2bc057e2893b335bb2db3cf9580a213ec9ed23c16e1891b4040a2",
+      "sha256": "abfc53c53d3e21e437747bc3e86a231c6df1665b8c3656e93bce0dc6bb4cd26d",
       "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Verify replacement PINs via Bluetooth when the preferred LAN connection is unavailable. Import the bundled charger client."
     },
     "const.py": {
@@ -74,7 +74,7 @@
       "sha256": "7366f612c81b9df6e1376c394b3824ce0bdade6044c2d2b119c0472e007fa684"
     },
     "strings.json": {
-      "sha256": "fd315f04e6e36572e5ef13f807a0bc6ad6f1738d30c4dc99bc2b0b450da6a082",
+      "sha256": "1a52a5a87b70da8a45429c302bbfafe1ebf1b864d1be10dedd3d158770cb6843",
       "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Translate the Active connection sensor states. Translate the session stop reason sensor and its states."
     }
   },
@@ -84,8 +84,8 @@
       "reason": "Reference-count the shared UDP socket for entries and setup flows, closing it after the final user releases it. Retain a listener reference during bind failures for entries that can fall back to Bluetooth. Import the bundled charger client."
     },
     "connection.py": {
-      "sha256": "e9f23d01e43f5bc31d91f0e1788a77de3794e0ae57673776e0172944eb92e270",
-      "reason": "Verify and switch the only active charger session while preserving the configured preference. Retain the last observed session end across handovers. Import the bundled charger client."
+      "sha256": "3b21eff4578428ada65fb7ea18e2a357af682f8ee60b8d5cf10eced28e1c93d3",
+      "reason": "Verify and switch the only active charger session while preserving the configured preference. Retain the last observed session end across handovers. Import the bundled charger client. Require matching LAN endpoints for early recovery trials."
     },
     "_client/__init__.py": {
       "sha256": "b7f9f9ad30abb847509b24f7870ad9c470904c2aefe71825ce87758150b30f1d",
