@@ -11,16 +11,17 @@ Marketplace can uninstall the old custom Besen package only after all its Besen 
 ## Test beside an existing setup
 
 1. Download a Besen Local release. Copy its `custom_components/besen_local` folder to `/config/custom_components/besen_local` in Home Assistant.
-2. Disable the old Besen entry for this charger under **Settings** > **Devices & services**. Restart Home Assistant.
+2. Disable the old Besen entry for this charger under **Settings** > **Devices & services**. To test LAN, also disable every old Besen entry configured for LAN, including entries currently using Bluetooth fallback. Both packages use UDP port 28376. Restart Home Assistant.
 3. Set up the charger in Besen Local using the steps below. Keep one enabled entry per charger.
-4. Check the new entity values and **Active connection** before deciding whether to switch permanently. To go back, disable the Besen Local entry and enable the previous Besen entry.
+4. Check the new entity values and **Active connection** before deciding whether to switch permanently. To go back, disable the Besen Local entry and re-enable the previous Besen entries.
 
 ## Install through Marketplace
 
-1. If you installed the old custom Besen package through Marketplace, remove its Besen entries after verifying your backup, then uninstall the old package. If you installed the old package manually, move its `besen` folder out of `custom_components`. If you use the built-in Besen integration, keeping the old entry disabled is enough.
-2. Open the [Besen Local repository in Marketplace][marketplace] and install the release. Restart Home Assistant after changing an installed package.
-3. Set up the charger in Besen Local if you have not already added it during testing.
-4. Update automations, scripts, and dashboards to use the new entities. Change any `besen.start_charging` actions to `besen_local.start_charging`. Check device-based triggers and Energy dashboard settings as well.
+1. Disable the existing Besen entries for the chargers you are moving.
+2. For a previous Marketplace installation, remove all the old Besen entries after verifying your backup, then uninstall the old package. For a previous manual installation, disable all its Besen entries before moving the old `besen` folder out of `custom_components`. For the built-in integration, keep the entries for the chargers you are moving disabled.
+3. Open the [Besen Local repository in Marketplace][marketplace] and install the release. Restart Home Assistant after changing an installed package.
+4. Set up the charger in Besen Local if you have not already added it during testing.
+5. Update automations, scripts, and dashboards to use the new entities. Change any `besen.start_charging` actions to `besen_local.start_charging`. Check device-based triggers and Energy dashboard settings as well.
 
 Home Assistant may add a suffix to the new entity IDs while it retains the old ones. After you remove the old entry, you can rename new entities to reuse the original IDs. Check the automations that refer to those IDs.
 
