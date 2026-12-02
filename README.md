@@ -53,9 +53,9 @@ Before setup, have:
 
 Besen Local requires **Home Assistant 2026.11.0 or newer**. If you use the previous Besen custom package, see the [migration guide](docs/migration.md) before installing.
 
-[![Open Besen Local in Marketplace][marketplace-badge]][marketplace-url]
+Search Marketplace for **Besen Local** and select **Install**. If it doesn't appear in search, use the button below to add the custom repository. Connect GitHub if Marketplace prompts you, then select **Install**.
 
-Open the repository with the button above and select **Install**.
+[![Open Besen Local in Marketplace][marketplace-badge]][marketplace-url]
 
 <details>
 <summary>Manual installation</summary>
@@ -80,6 +80,8 @@ For an existing charger, open **Settings** > **Devices & services** > **Besen Lo
 If the charger is not on Wi-Fi yet, select **Set up Wi-Fi** during Bluetooth setup, or **Reconfigure** > **Set up or change Wi-Fi** on an existing entry with a known Bluetooth address. Enter the 2.4 GHz network details. Besen sends these over Bluetooth. If you choose **Use LAN after setup**, confirm the charger's IP address or hostname on the next screen so Besen can verify the LAN connection. The network details are not stored in Home Assistant.
 
 Allow inbound UDP **28376** to Home Assistant and outbound UDP to the charger, normally **7248**. A DHCP reservation is recommended. Container networking, VLANs and firewalls must allow replies and charger announcements to reach Home Assistant. See [LAN setup and troubleshooting](docs/lan.md).
+
+Use one EVSEMaster LAN integration per Home Assistant host. Besen Local, EVSEMaster Home Assistant and EVSE Master UDP all listen on UDP **28376** for LAN control. You can keep another integration on LAN for its chargers and use Besen Local over Bluetooth for a different charger.
 
 Each charger uses one active connection at a time. If LAN goes down and the charger has a saved Bluetooth address, Besen can switch to Bluetooth through a reachable adapter or proxy. It returns to LAN when it verifies the connection again. Entries added directly over LAN keep retrying LAN.
 
