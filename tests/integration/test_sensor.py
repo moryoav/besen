@@ -43,6 +43,7 @@ from .conftest import charger_state, setup_integration
 POWER_ENTITY_ID = "sensor.garage_charging_power"
 CHARGING_STATUS_ENTITY_ID = "sensor.garage_charging_status"
 CHARGING_MESSAGE_ENTITY_ID = "sensor.garage_charging_message"
+ACTIVE_CONNECTION_ENTITY_ID = "sensor.garage_active_connection"
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -220,15 +221,17 @@ async def test_sensor_unavailable_from_client_state(
 
     assert (state := hass.states.get(POWER_ENTITY_ID)) is not None
     assert state.state == STATE_UNAVAILABLE
+    assert (connection := hass.states.get(ACTIVE_CONNECTION_ENTITY_ID)) is not None
+    assert connection.state == "disconnected"
 
 
-async def test_diagnostic_sensors_disabled_by_default(
+async def test_diagnostic_sensor_defaults(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
     mock_config_entry: MockConfigEntry,
     mock_besen_client: Mock,
 ) -> None:
-    """Test diagnostic sensors are disabled by default."""
+    """Enable connection status by default and keep the existing sensor defaults."""
 
     mock_besen_client.state = charger_state(phases=3)
     await setup_integration(hass, mock_config_entry, [Platform.SENSOR])
@@ -241,6 +244,10 @@ async def test_diagnostic_sensors_disabled_by_default(
         for entry in entries
         if entry.entity_category is EntityCategory.DIAGNOSTIC
     }
+    active = diagnostic_entries.pop(f"{mock_besen_client.address}_active_connection")
+    assert active.disabled_by is None
+    assert (state := hass.states.get(active.entity_id)) is not None
+    assert state.state == "bluetooth"
     assert set(diagnostic_entries) == {
         f"{mock_besen_client.address}_external_temperature",
         f"{mock_besen_client.address}_error_state",

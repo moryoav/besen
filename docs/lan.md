@@ -39,6 +39,8 @@ During a LAN outage, Besen gives LAN time to reconnect first. If the charger has
 
 Entities can briefly become unavailable during the switch. Their identities and settings stay the same. Send a new command after the charger is reachable if a previous command failed.
 
+The **Active connection** diagnostic sensor shows **Wi-Fi**, **Bluetooth**, or **Disconnected** on the device page. It stays readable while the entry is loaded, including when the charger's other entities are unavailable.
+
 A network timeout does not request a new PIN. If the charger rejects its saved PIN, follow Home Assistant's reauthentication prompt and enter the current PIN. Home Assistant checks the new PIN over the selected transport first. If LAN is unavailable, it can verify the PIN over Bluetooth when the charger has a saved Bluetooth address.
 
 If setup cannot be verified, check the charger address, Wi-Fi association, PIN and UDP routing. Confirm that no phone app or other client is holding the charger connection. The previous saved connection is kept when a reconfiguration check fails.

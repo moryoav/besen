@@ -339,10 +339,39 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
     async_add_entities(
-        BesenSensor(coordinator, description)
-        for description in SENSOR_DESCRIPTIONS
-        if not description.three_phase_only or coordinator.data.info.phases == 3
+        [
+            BesenActiveConnectionSensor(coordinator),
+            *(
+                BesenSensor(coordinator, description)
+                for description in SENSOR_DESCRIPTIONS
+                if not description.three_phase_only or coordinator.data.info.phases == 3
+            ),
+        ]
     )
+
+
+class BesenActiveConnectionSensor(BesenEntity, SensorEntity):
+    """Show the live charger connection even when telemetry is unavailable."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: BesenCoordinator) -> None:
+        """Initialize the connection sensor."""
+        super().__init__(coordinator, "active_connection")
+        self._attr_options = ["wifi", "bluetooth", "disconnected"]
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Keep the diagnostic entity readable while the charger is offline."""
+        return True
+
+    @property
+    @override
+    def native_value(self) -> str:
+        """Return the active transport or disconnected state."""
+        return self.coordinator.active_connection
 
 
 class BesenSensor(BesenEntity, SensorEntity):

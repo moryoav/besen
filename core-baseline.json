@@ -38,8 +38,8 @@
       "reason": "Name the LAN transport and charger serial configuration fields."
     },
     "coordinator.py": {
-      "sha256": "00a4855354e66931d55d9c3f2c07a99557bd6cb37d4656d2f772122413993af5",
-      "reason": "Verify charger identity and uniqueness at startup, retain unfinished cleanup and serialize connection ownership across coordinator changes. Coordinate the active client across transport handovers and release it during cancelled setup."
+      "sha256": "0ead60580dd068f8ed50bc22f8fd1ea55df566e5c645df292d94c7f929fd6ef0",
+      "reason": "Verify charger identity and uniqueness at startup, retain unfinished cleanup and serialize connection ownership across coordinator changes. Coordinate the active client across transport handovers and release it during cancelled setup. Report the actual connection for the diagnostic sensor."
     },
     "diagnostics.py": {
       "sha256": "358cf4371121d69170e028805b841426b4dea8083b8e8cab4550bfcc9764143c",
@@ -57,9 +57,13 @@
       "sha256": "f53f150a1f673c8a3e04147c56eb9f9ec4afe1c4fe106ea1b5161a80dd4faee5",
       "reason": "Track the transport reconfiguration flow and LAN networking documentation."
     },
+    "sensor.py": {
+      "reason": "Add the Active connection diagnostic sensor.",
+      "sha256": "d94bfb8eaab441fe936847003e79e5388eaa5640a7d5cfdecdbded3e5587df02"
+    },
     "strings.json": {
-      "sha256": "bfe10ae1a205819e6a10ac7307b8fe521956e766f2d7b9b8c07c047546b7b6ff",
-      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure."
+      "sha256": "a4e594eea7a733aa43fd4073a8d77dfe6d856075b23302c77b89608560b4cd73",
+      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision and verify Wi-Fi during Bluetooth setup and Reconfigure. Translate the Active connection sensor states."
     }
   },
   "development_additions": {
