@@ -4,7 +4,7 @@ from typing import Final
 
 from homeassistant.const import Platform
 
-DOMAIN: Final = "besen"
+DOMAIN: Final = "besen_local"
 CONF_TRANSPORT: Final = "transport"
 CONF_SERIAL: Final = "serial"
 TRANSPORT_BLUETOOTH: Final = "bluetooth"

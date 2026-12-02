@@ -1,9 +1,9 @@
-# Contributing to Besen for Home Assistant
+# Contributing to Besen Local for Home Assistant
 
-Thanks for your interest in improving Besen for Home Assistant.
+Thanks for your interest in improving Besen Local for Home Assistant.
 
 I maintain the full Home Assistant custom integration in this repository:
-`custom_components/besen` holds the config flow, entities, diagnostics,
+`custom_components/besen_local` holds the config flow, entities, diagnostics,
 translations, and brand assets. The `besen` Python library that talks to the
 charger lives in [moryoav/py-besen](https://github.com/moryoav/py-besen); please
 send Bluetooth client, protocol, and data model changes there.
@@ -11,18 +11,16 @@ send Bluetooth client, protocol, and data model changes there.
 ## Development and releases
 
 I use `main` for ongoing custom integration development. Stable `vX.Y.Z` tags
-publish HACS releases and must match the integration manifest. Update
+publish Marketplace releases and must match the integration manifest. Update
 `CHANGELOG.md` for each release.
 
 The library was developed here until 0.4.8, so the older `library-vX.Y.Z` tags and
 releases remain in this repository. Newer library versions are released from
 moryoav/py-besen. To use one, raise the `besen` requirement in
-`custom_components/besen/manifest.json` and `dependency_override.development` in
+`custom_components/besen_local/manifest.json` and `dependency_override.development` in
 `core-baseline.json` once it is available on PyPI.
 
-Core contributions belong in branches of the Home Assistant fork, with separate
-dependency and platform pull requests. Keep supported features in the custom
-integration while Core reviews are pending. Validate compatibility changes with
+Validate compatibility changes with
 regression tests and available device captures, and state any outstanding
 hardware validation in the release notes.
 
@@ -44,7 +42,7 @@ When reporting a bug, please include:
 
 - The Besen integration version you are using.
 - Your Home Assistant version.
-- Whether you installed through HACS, manually, or from the development branch.
+- Whether you installed through Marketplace, manually, or from the development branch.
 - Your charger model or advertised BLE name, if known.
 - Whether Home Assistant connects through a local Bluetooth adapter or an
   ESPHome Bluetooth proxy.
@@ -84,7 +82,7 @@ Install the test dependencies and the library version required by the manifest:
 
 ```bash
 python -m pip install -r requirements_test.txt
-python -m pip install $(python -c "import json; print(*json.load(open('custom_components/besen/manifest.json'))['requirements'])")
+python -m pip install $(python -c "import json; print(*json.load(open('custom_components/besen_local/manifest.json'))['requirements'])")
 ```
 
 To test against a local checkout of the library, install it afterwards with
@@ -93,7 +91,7 @@ To test against a local checkout of the library, install it afterwards with
 The repository layout is:
 
 ```text
-custom_components/besen/  Home Assistant custom integration
+custom_components/besen_local/  Home Assistant custom integration
 tests/                    Core-derived integration tests and Core alignment checks
 .github/workflows/        CI, HACS, Hassfest, and release workflows
 ```
@@ -101,7 +99,7 @@ tests/                    Core-derived integration tests and Core alignment chec
 For local Home Assistant testing, copy the integration into:
 
 ```text
-/config/custom_components/besen
+/config/custom_components/besen_local
 ```
 
 Restart Home Assistant and add the integration from **Settings** -> **Devices &
@@ -122,7 +120,7 @@ Please keep pull requests focused. A good pull request should:
 - Avoid committing secrets, charger PINs, private BLE addresses, private logs,
   Wi-Fi details, or personal Home Assistant configuration.
 
-For HACS releases, update `custom_components/besen/manifest.json` and
+For Marketplace releases, update `custom_components/besen_local/manifest.json` and
 `CHANGELOG.md`. Raise the integration's library requirement only after the new
 library version is available on PyPI.
 
@@ -182,8 +180,8 @@ Depending on the change, this may include:
 
 - `README.md`
 - `CHANGELOG.md`
-- `custom_components/besen/strings.json`
-- `custom_components/besen/quality_scale.yaml`
+- `custom_components/besen_local/strings.json`
+- `custom_components/besen_local/quality_scale.yaml`
 
 Use plain, direct language and include Home Assistant examples where they make
 the workflow easier to understand.
@@ -196,7 +194,7 @@ Stable users should use the default repository URL:
 https://github.com/moryoav/besen
 ```
 
-Published GitHub releases are preferred for HACS users. Tags use the `vX.Y.Z`
+Published GitHub releases are preferred for Marketplace users. Tags use the `vX.Y.Z`
 format.
 
 ## Code of Conduct
@@ -204,31 +202,9 @@ format.
 Please be respectful, constructive, and patient. This project is intended to
 help Home Assistant users control their own chargers safely and reliably.
 
-## Hassfest and the built-in Besen override
+## Marketplace validation
 
-The HACS integration replaces built-in Besen and owns its `besen` library
-requirement. The published Hassfest image can retain an older built-in pin even
-after Core updates. `scripts/run_hassfest.py` uses the official image and all its
-plugins, including package validation, with a temporary validation context for
-that exclusive dependency.
-
-The context changes only the `besen` line in the container's
-`requirements_all.txt` when the built-in pin is older than the HACS minimum. It
-fails if another Core integration or Home Assistant itself uses that dependency.
-It keeps every other requirement and `package_constraints.txt` unchanged, and
-restores the original catalog after validation. The shipped integration manifest
-is never modified by this check. Compatible future Core pins are kept as-is.
-
-The official dependency check currently normalizes only exact pins. A narrow
-adapter supplies the package name for the validated Besen minimum if needed.
-It delegates all other input to the official parser, retains every validation
-and installation check, and restores the original parser afterwards. If the
-official parser supports the minimum already, it is kept unchanged.
-
-The container's Home Assistant wheel index may not mirror a new Besen release
-yet. The initial package installation considers both that official index and
-PyPI, retaining Home Assistant's package constraints. Installation errors are
-shown directly before the official dependency validation runs.
-
-Regression tests cover ownership checks, unchanged constraints, catalog
-and parser restoration after failure, and rejected manifest formats.
+The repository runs the standard HACS and Hassfest actions on every pull request.
+The manifest pins a published version of the `besen` library. Check the library
+version required by the built-in integration before changing the pin or minimum
+Home Assistant version. See the [Marketplace catalog checklist](https://contributors.home-assistant.io/marketplace/guides/catalog/).

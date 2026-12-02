@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.besen.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
+from custom_components.besen_local.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
 
 from . import publish_besen_state
 from .conftest import (
@@ -66,7 +66,7 @@ async def test_reauth_preserves_settings_and_saves_legacy_identity(
     with (
         patch.object(hass.config_entries, "async_reload", return_value=True) as reload,
         patch(
-            "custom_components.besen.config_flow.BesenClient",
+            "custom_components.besen_local.config_flow.BesenClient",
             return_value=mock_besen_client,
         ) as factory,
     ):

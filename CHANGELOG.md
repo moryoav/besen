@@ -8,6 +8,18 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02 (Besen Local)
+
+### Changed
+
+- Renamed the custom integration to Besen Local and changed its Home Assistant domain to `besen_local`.
+- Required Home Assistant 2026.11.0 or later and pinned the published `besen` 0.6.1 library.
+- Added the EV charging category and switched to standard Hassfest validation.
+
+### Upgrading
+
+Follow the [Besen Local migration guide](https://github.com/moryoav/besen/blob/main/docs/migration.md) to replace the previous custom package and set up the charger under the new domain.
+
 ## [0.7.1] - 2026-12-02 (custom integration)
 
 ### Added

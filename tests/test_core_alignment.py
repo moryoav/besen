@@ -13,7 +13,7 @@ from scripts import check_core_alignment
 def alignment_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Create a small independent alignment inventory."""
 
-    integration = tmp_path / "custom_components/besen"
+    integration = tmp_path / "custom_components/besen_local"
     integration.mkdir(parents=True)
     (integration / "config_flow.py").write_text("baseline\n", encoding="utf-8")
     baseline = {
@@ -46,7 +46,7 @@ def test_development_override_is_checked(
         }
     }
     path.write_text(json.dumps(baseline), encoding="utf-8")
-    (alignment_root / "custom_components/besen/config_flow.py").write_text(
+    (alignment_root / "custom_components/besen_local/config_flow.py").write_text(
         "unexpected\n" if changed_again else "development\n", encoding="utf-8"
     )
     if changed_again:

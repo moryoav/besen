@@ -9,9 +9,9 @@ pythonpath = ["."]
 
 [tool.coverage.run]
 branch = true
-source = ["custom_components/besen"]
+source = ["custom_components/besen_local"]
 omit = [
-  "custom_components/besen/translations/*",
+  "custom_components/besen_local/translations/*",
 ]
 
 [tool.coverage.report]
@@ -31,7 +31,7 @@ ignore = ["ASYNC109", "N818"]
 force-sort-within-sections = true
 combine-as-imports = true
 split-on-trailing-comma = false
-known-first-party = ["custom_components.besen"]
+known-first-party = ["custom_components.besen_local"]
 known-third-party = ["besen"]
 section-order = ["future", "standard-library", "third-party", "homeassistant", "first-party", "local-folder"]
 
@@ -43,7 +43,7 @@ python_version = "3.14"
 strict = true
 warn_unreachable = true
 explicit_package_bases = true
-files = ["custom_components/besen", "tests/integration/test_migration.py"]
+files = ["custom_components/besen_local", "tests/integration/test_migration.py"]
 exclude = ["build", "dist", "besen.egg-info", "besen_bs20.egg-info", "ha_besen_bs20.egg-info"]
 
 [[tool.mypy.overrides]]
@@ -64,11 +64,11 @@ implicit_reexport = true
 # The accepted Core implementation uses probatio.Schema and is checked byte for
 # byte by check_core_alignment.py, plus exercised on stable HA in integration tests.
 [[tool.mypy.overrides]]
-module = ["custom_components.besen.config_flow"]
+module = ["custom_components.besen_local.config_flow"]
 disable_error_code = ["arg-type"]
 
 # Stable HA 2026.9.2 likewise annotates entity service schemas with voluptuous
 # markers, while Core's services use probatio markers.
 [[tool.mypy.overrides]]
-module = ["custom_components.besen.services"]
+module = ["custom_components.besen_local.services"]
 disable_error_code = ["dict-item"]

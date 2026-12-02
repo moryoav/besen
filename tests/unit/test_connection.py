@@ -12,7 +12,7 @@ from besen.models import BesenData, ChargerInfo, ChargeStatus
 from besen.udp import BesenUdpClient
 import pytest
 
-from custom_components.besen.connection import BesenConnection
+from custom_components.besen_local.connection import BesenConnection
 
 SERIAL = "8949281891483449"
 

@@ -28,7 +28,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.besen.sensor import (
+from custom_components.besen_local.sensor import (
     CHARGING_MESSAGES,
     CHARGING_STATES,
     CURRENT_STATES,
