@@ -205,6 +205,6 @@ help Home Assistant users control their own chargers safely and reliably.
 ## Marketplace validation
 
 The repository runs the standard HACS and Hassfest actions on every pull request.
-The manifest pins a published version of the `besen` library. Check the library
-version required by the built-in integration before changing the pin or minimum
-Home Assistant version. See the [Marketplace catalog checklist](https://contributors.home-assistant.io/marketplace/guides/catalog/).
+The manifest requires `besen` 0.6.1 or later. Check the library version required
+by the built-in integration before raising the library or Home Assistant
+minimum. See the [Marketplace catalog checklist](https://contributors.home-assistant.io/marketplace/guides/catalog/).

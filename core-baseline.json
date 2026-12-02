@@ -4,7 +4,7 @@
   "pull_request": 187382,
   "dependency_override": {
     "baseline": "besen==0.6.1",
-    "development": "besen==0.6.1"
+    "development": "besen>=0.6.1"
   },
   "files": {
     "__init__.py": "1287b011c149c93e4567d0c18bdff39a765f3679e6208877e859c9242c3f620d",
@@ -51,7 +51,7 @@
     },
     "manifest.json": {
       "sha256": "0cf43cf5fdbeb503ee79077949de4ae749f0aaffc2d4fbe4c5e9e874c6fedbcc",
-      "reason": "Keep custom integration packaging compatible with supported stable Home Assistant releases. Publish the separate Besen Local domain with a pinned library and EV charging category."
+      "reason": "Keep custom integration packaging compatible with supported stable Home Assistant releases. Publish the separate Besen Local domain with a minimum library version and EV charging category."
     },
     "quality_scale.yaml": {
       "sha256": "f53f150a1f673c8a3e04147c56eb9f9ec4afe1c4fe106ea1b5161a80dd4faee5",
