@@ -22,12 +22,12 @@
   },
   "development_overrides": {
     "__init__.py": {
-      "sha256": "fbd82b0bb249ba384bb57297ed6e05a78f49116d884bd44b758de1e9742a9d96",
-      "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener. Enable automatic fallback for LAN entries with a known Bluetooth address. Import the bundled charger client."
+      "sha256": "47c8bd0bd89e0701634f793a440fce5627d8bb737c6e152fe071059a2c42ca70",
+      "reason": "Select the configured LAN or Bluetooth transport and share the UDP listener. Enable automatic fallback for LAN entries with a known Bluetooth address. Import the bundled charger client. Use Home Assistant's configured time zone for the charger clock."
     },
     "config_flow.py": {
-      "sha256": "abfc53c53d3e21e437747bc3e86a231c6df1665b8c3656e93bce0dc6bb4cd26d",
-      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Verify replacement PINs via Bluetooth when the preferred LAN connection is unavailable. Import the bundled charger client."
+      "sha256": "5905345ab2711ff09e7c5975e4fa849a727d2b533a85245c4492198776477eea",
+      "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Verify replacement PINs via Bluetooth when the preferred LAN connection is unavailable. Import the bundled charger client. Use Home Assistant's configured time zone for the charger clock."
     },
     "const.py": {
       "sha256": "b3d2ad316d81178a81a8779540560605147aa005382b498f257642c44abe736e",
@@ -88,48 +88,48 @@
       "reason": "Verify and switch the only active charger session while preserving the configured preference. Retain the last observed session end across handovers. Import the bundled charger client. Require matching LAN endpoints for early recovery trials."
     },
     "_client/__init__.py": {
-      "sha256": "b7f9f9ad30abb847509b24f7870ad9c470904c2aefe71825ce87758150b30f1d",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "sha256": "4de9813462a5c830e3d7b7b6de91185c715112e6f0675daa1ec8735cd98b90df",
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/client.py": {
-      "sha256": "0d15cafe534e0872c980f1c3780b0d3d75b0282bdd17c57f43cb965b7892acf2",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "sha256": "772c2edea5b9da0ed04f14a601dd26b794cec23211eca48bd8d4803c83a0ef65",
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/const.py": {
       "sha256": "075efa9cbc99b82ef468a2f309a2797edab20d04c1c6cc52d975eeb78634e0d8",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/exceptions.py": {
       "sha256": "c5c7a895cebb1922a1e808bc0751def5c75a2a4f9a4e310547ed8f942f4aa699",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/LICENSE": {
       "sha256": "6b1ecd0a3af954c62937687c1a0a6732ac111ac5d83fba23ec2fbe5dfa7a9d98",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/models.py": {
       "sha256": "55f4b4ee8e2c05a0343ab4b8cb1e107677dc980e4820e20348ddbbcad50fa8dd",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/NOTICE.md": {
       "sha256": "6d1a8f95e2b0f87d67fc3a40502cbc62016aca95295b89193bd23856ded07a86",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/protocol.py": {
-      "sha256": "ca4111661a9cb7e3bd5bffd24402a4f6873e3c983d969769080054438fbf5e4f",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "sha256": "6e74bd61f985e134eb0cfe5bfdab4cb481300ac21df8dd991c76850a1e76f88b",
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/py.typed": {
       "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/udp.py": {
-      "sha256": "080dd4c6cab49977f48c48f1f8a1758d10e0100523770ed1158f8122d0ce71ac",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "sha256": "db151b778714361cb8f4ecc0a16328b21519580a4380e666d04c1fbaae476c43",
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     },
     "_client/wifi.py": {
       "sha256": "d11090880d0a8da7d97e25356a15298527c97cefb54a460676750ac550e69ea0",
-      "reason": "Bundle the upstream py-besen 0.8.0 charger client with its license and notices."
+      "reason": "Bundle the upstream py-besen 0.9.0 charger client with its license and notices."
     }
   }
 }

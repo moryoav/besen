@@ -418,6 +418,44 @@ async def test_wifi_reconfigure_confirms_the_lan_host(
     udp_client.async_wait_for_heartbeat.assert_awaited_once()
 
 
+@pytest.mark.parametrize("transport", ["bluetooth", "lan"])
+async def test_setup_uses_home_assistant_time_zone(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_besen_client: Mock,
+    udp_client: Mock,
+    transport: str,
+) -> None:
+    """Use the configured site time zone for the active charger connection."""
+    mock_config_entry.add_to_hass(hass)
+    if transport == "lan":
+        hass.config_entries.async_update_entry(
+            mock_config_entry,
+            data={
+                **mock_config_entry.data,
+                CONF_TRANSPORT: "lan",
+                CONF_HOST: HOST,
+                CONF_SERIAL: SERIAL,
+            },
+        )
+        factory, client = "BesenUdpClient", udp_client
+    else:
+        factory, client = "BesenClient", mock_besen_client
+
+    previous_time_zone = hass.config.time_zone
+    try:
+        await hass.config.async_set_time_zone("Australia/Sydney")
+        with patch(
+            f"custom_components.besen_local.{factory}", return_value=client
+        ) as constructor:
+            assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+            await hass.async_block_till_done()
+        clock_timezone = constructor.call_args.kwargs.get("clock_timezone")
+        assert str(clock_timezone) == "Australia/Sydney"
+    finally:
+        await hass.config.async_set_time_zone(previous_time_zone)
+
+
 async def test_lan_start_uses_saved_udp_port(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, udp_client: Mock
 ) -> None:

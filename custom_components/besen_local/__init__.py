@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
 from ._client.client import BesenClient
 from ._client.exceptions import CannotConnect, InvalidAuth
@@ -47,6 +48,7 @@ async def async_setup_entry(
 
     address = entry.data[CONF_ADDRESS]
     pin = entry.data[CONF_PIN]
+    clock_timezone = dt_util.get_default_time_zone()
 
     def _ble_device_provider() -> BLEDevice | None:
         return bluetooth.async_ble_device_from_address(
@@ -62,6 +64,7 @@ async def async_setup_entry(
             ble_device_provider=_ble_device_provider,
             logger=_LOGGER,
             advertised_name=entry.data[CONF_NAME],
+            clock_timezone=clock_timezone,
         )
 
     use_lan = entry.data.get(CONF_TRANSPORT) == TRANSPORT_LAN
@@ -96,6 +99,7 @@ async def async_setup_entry(
             advertised_name=entry.data[CONF_NAME],
             host=entry.data[CONF_HOST],
             serial=entry.data[CONF_SERIAL],
+            clock_timezone=clock_timezone,
         )
         client.port = entry.data.get(CONF_PORT, PROBE_PORT)
         if has_bluetooth_address:

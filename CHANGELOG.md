@@ -8,6 +8,20 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-15 (Besen Local)
+
+### Fixed
+
+- Fixed charger clock sync outside UTC+8 so schedules set in the charger app follow local time. Bluetooth and LAN now use the time zone configured in Home Assistant. [Clock sync report](https://github.com/moryoav/py-besen/issues/20)
+
+### Changed
+
+- Bundled the [py-besen 0.9.0 charger client](https://github.com/moryoav/py-besen/releases/tag/v0.9.0) with fixes for scheduled starts and timestamp readback around daylight saving changes.
+
+### Validation
+
+- Verified the Home Assistant time zone on simulated Bluetooth and LAN connections. Physical charger validation is pending.
+
 ## [1.2.1] - 2026-12-02 (Besen Local)
 
 ### Changed

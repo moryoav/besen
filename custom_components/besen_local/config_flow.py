@@ -23,6 +23,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from ._client.client import BesenClient
 from ._client.const import DEFAULT_PIN
@@ -144,6 +145,7 @@ async def _async_validate_input(
         ble_device_provider=_ble_device_provider,
         logger=_LOGGER,
         advertised_name=name,
+        clock_timezone=dt_util.get_default_time_zone(),
     )
 
     async def stop_client() -> None:
@@ -628,6 +630,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     ble_device_provider=ble_device_provider,
                     logger=_LOGGER,
                     sync_clock=False,
+                    clock_timezone=dt_util.get_default_time_zone(),
                 )
                 await provisioner.async_start()
                 serial = provisioner.state.info.serial
@@ -673,6 +676,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     host=self._pending_data[CONF_HOST],
                     serial=expected_serial,
                     sync_clock=False,
+                    clock_timezone=dt_util.get_default_time_zone(),
                 )
                 candidate.port = self._pending_data.get(CONF_PORT, PROBE_PORT)
                 try:

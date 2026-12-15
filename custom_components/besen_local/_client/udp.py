@@ -10,7 +10,7 @@ import asyncio
 import logging
 import socket
 import time
-from datetime import datetime
+from datetime import datetime, tzinfo
 from typing import Any
 
 from .client import BesenClient
@@ -143,6 +143,7 @@ class BesenUdpClient(BesenClient):
         serial: str | None = None,
         advertised_name: str | None = None,
         sync_clock: bool = True,
+        clock_timezone: tzinfo | None = None,
     ) -> None:
         super().__init__(
             address=address,
@@ -151,6 +152,7 @@ class BesenUdpClient(BesenClient):
             ble_device_provider=lambda: None,
             advertised_name=advertised_name,
             sync_clock=sync_clock,
+            clock_timezone=clock_timezone,
         )
         if serial is not None and (
             len(serial) != 16 or len(bytes.fromhex(serial)) != 8

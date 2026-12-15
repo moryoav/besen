@@ -10,7 +10,7 @@ import logging
 import struct
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from typing import Any, Literal
 
 from .const import (
@@ -31,6 +31,9 @@ from .const import (
     TEMPERATURE_UNITS,
 )
 from .exceptions import ProtocolError
+
+
+_CHARGER_WIRE_TIMEZONE = timezone(timedelta(hours=8))
 
 
 @dataclass(slots=True, frozen=True)
@@ -220,35 +223,66 @@ def safe_decode(value: bytes | bytearray) -> str:
     return bytes(value).strip(b"\x00").decode("utf-8", errors="replace").strip()
 
 
-def shanghai_adjusted_timestamp(value: datetime | None = None) -> int:
-    """Return a time, by default now, in the format expected by the charger."""
+def encode_charger_timestamp(
+    value: datetime | None = None, *, clock_timezone: tzinfo | None = None
+) -> int:
+    """Encode the charger's local clock reading as an epoch at fixed UTC+8."""
 
-    if value is None:
-        value = datetime.now(timezone(timedelta(hours=8)))
-    local_time = value.astimezone()
-    return int(local_time.timestamp())
-
-
-def timestamp_bytes(value: datetime | None = None) -> list[int]:
-    """Return a timestamp, by default the current one, as command bytes."""
-
-    return list(shanghai_adjusted_timestamp(value).to_bytes(4, byteorder="big"))
+    # Normalize through UTC even if the input already has the site's zone.
+    # A local time in a daylight-saving gap must use its actual instant.
+    instant = value.astimezone(UTC) if value is not None else datetime.now(UTC)
+    local_time = instant.astimezone(clock_timezone)
+    return int(local_time.replace(tzinfo=_CHARGER_WIRE_TIMEZONE).timestamp())
 
 
-def bytes_to_timestamp(value: int) -> str:
-    """Convert the charger's timestamp into local ISO format."""
+def timestamp_bytes(
+    value: datetime | None = None, *, clock_timezone: tzinfo | None = None
+) -> list[int]:
+    """Encode a time, defaulting to now, as charger command bytes."""
 
-    shanghai_time = datetime.fromtimestamp(value, UTC) + timedelta(hours=8)
-    local_offset = datetime.now().astimezone().utcoffset() or timedelta()
-    return (shanghai_time - local_offset).isoformat()
+    timestamp = encode_charger_timestamp(value, clock_timezone=clock_timezone)
+    return list(timestamp.to_bytes(4, byteorder="big"))
 
 
-def bytes_to_timezoned_epoch(value: int) -> int:
-    """Convert the charger's timestamp into local epoch seconds."""
+def _decode_charger_timestamp(value: int, clock_timezone: tzinfo | None) -> datetime:
+    """Read the charger's wall time in its site's time zone and return UTC."""
 
-    shanghai_time = datetime.fromtimestamp(value, UTC) + timedelta(hours=8)
-    local_offset = datetime.now().astimezone().utcoffset() or timedelta()
-    return int((shanghai_time - local_offset).timestamp())
+    wire_time = datetime.fromtimestamp(value, _CHARGER_WIRE_TIMEZONE)
+    wall_time = wire_time.replace(tzinfo=None)
+    localize = getattr(clock_timezone, "localize", None)
+    if callable(localize):
+        # pytz's localize() applies the time zone's offset for the date.
+        candidates: list[datetime] = [
+            localize(wall_time, is_dst=is_dst).astimezone(UTC)
+            for is_dst in (True, False)
+        ]
+        earlier, later = sorted(candidates)
+        # Prefer the first occurrence on a rollback, or the time after a gap.
+        if earlier.astimezone(clock_timezone).replace(tzinfo=None) == wall_time:
+            return earlier
+        return later
+
+    if clock_timezone is None:
+        try:
+            return wall_time.astimezone(UTC)
+        except OSError:
+            # Windows can reject local-time lookups close to the Unix epoch.
+            clock_timezone = wire_time.astimezone().tzinfo
+    return wall_time.replace(tzinfo=clock_timezone).astimezone(UTC)
+
+
+def bytes_to_timestamp(value: int, *, clock_timezone: tzinfo | None = None) -> str:
+    """Convert the charger's timestamp to an ISO-formatted UTC datetime."""
+
+    return _decode_charger_timestamp(value, clock_timezone).isoformat()
+
+
+def bytes_to_timezoned_epoch(
+    value: int, *, clock_timezone: tzinfo | None = None
+) -> int:
+    """Convert the charger's timestamp into Unix epoch seconds."""
+
+    return int(_decode_charger_timestamp(value, clock_timezone).timestamp())
 
 
 def device_name_bytes(name: str) -> list[int]:
@@ -407,7 +441,9 @@ def parse_single_ac_status(data: bytes, _identifier: str) -> dict[str, Any]:
     return status
 
 
-def parse_single_ac_charging_status(data: bytes, _identifier: str) -> dict[str, Any]:
+def parse_single_ac_charging_status(
+    data: bytes, _identifier: str, *, clock_timezone: tzinfo | None = None
+) -> dict[str, Any]:
     """Parse the current or completed charging session status."""
 
     if len(data) < 74:
@@ -420,12 +456,12 @@ def parse_single_ac_charging_status(data: bytes, _identifier: str) -> dict[str, 
     charging_time_limit = bytes_to_integer(data[20:22])
     return {
         "session_energy": round(bytes_to_integer(data[63:67]) * 0.01, 2),
-        "session_start": _parse_session_timestamp(data[47:51]),
+        "session_start": _parse_session_timestamp(data[47:51], clock_timezone),
         "session_duration": None if duration == 0xFFFFFFFF else duration,
         "session_current_limit": (
             None if current_limit in {0, 0xFF} else current_limit
         ),
-        "scheduled_start": _parse_session_timestamp(data[26:30]),
+        "scheduled_start": _parse_session_timestamp(data[26:30], clock_timezone),
         "charging_time_limit": (
             None if charging_time_limit in {0, 0xFFFF} else charging_time_limit
         ),
@@ -440,7 +476,9 @@ def _parse_session_text(data: bytes) -> str | None:
     return safe_decode(data.strip(b"\x00\xff ")) or None
 
 
-def parse_session_record(data: bytes, _identifier: str) -> dict[str, Any]:
+def parse_session_record(
+    data: bytes, _identifier: str, *, clock_timezone: tzinfo | None = None
+) -> dict[str, Any]:
     """Read the identity, reason and times from a session end (0x0009).
 
     The 72-byte prefix includes the stop time. Requiring it prevents a partial
@@ -456,22 +494,22 @@ def parse_session_record(data: bytes, _identifier: str) -> dict[str, Any]:
         "session_id": _parse_session_text(data[33:49]),
         "started_by": _parse_session_text(data[1:17]),
         "stopped_by": _parse_session_text(data[17:33]),
-        "started_at": _parse_session_timestamp(data[64:68]),
-        "ended_at": _parse_session_timestamp(data[68:72]),
+        "started_at": _parse_session_timestamp(data[64:68], clock_timezone),
+        "ended_at": _parse_session_timestamp(data[68:72], clock_timezone),
         "stop_reason_code": reason,
         "stop_reason": SESSION_RECORD_STOP_REASON.get(reason, f"Unknown {reason}"),
     }
 
 
-def _parse_session_timestamp(data: bytes) -> datetime | None:
-    """Decode an optional session timestamp as a UTC Unix epoch."""
+def _parse_session_timestamp(
+    data: bytes, clock_timezone: tzinfo | None
+) -> datetime | None:
+    """Decode a session's charger clock time when the field is set."""
 
-    # The clock sync and charge start payload write plain Unix epochs (see
-    # timestamp_bytes), so the charger reports them back unshifted.
     epoch = bytes_to_integer(data)
     if epoch in {0, 0xFFFFFFFF}:
         return None
-    return datetime.fromtimestamp(epoch, UTC)
+    return _decode_charger_timestamp(epoch, clock_timezone)
 
 
 def parse_output_amps(data: bytes, _identifier: str) -> dict[str, Any]:
@@ -486,13 +524,17 @@ def parse_name(data: bytes, _identifier: str) -> dict[str, Any]:
     return {"device_name": safe_decode(data[1:32].replace(b"\x00", b""))}
 
 
-def parse_system_time(data: bytes, _identifier: str) -> dict[str, Any]:
+def parse_system_time(
+    data: bytes, _identifier: str, *, clock_timezone: tzinfo | None = None
+) -> dict[str, Any]:
     """Parse charger time."""
 
     epoch = bytes_to_int_little(data[1:5])
     return {
-        "system_time": bytes_to_timestamp(epoch),
-        "system_time_raw": bytes_to_timezoned_epoch(epoch),
+        "system_time": bytes_to_timestamp(epoch, clock_timezone=clock_timezone),
+        "system_time_raw": bytes_to_timezoned_epoch(
+            epoch, clock_timezone=clock_timezone
+        ),
     }
 
 
@@ -547,20 +589,36 @@ def _safe_list_value(values: list[str], index: int) -> str:
     return f"Unknown {index}"
 
 
+_CLOCK_PARSERS = {
+    5: parse_single_ac_charging_status,
+    6: parse_single_ac_charging_status,
+    9: parse_session_record,
+    257: parse_system_time,
+}
+
+
 PARSERS = {
     1: parse_login,
     2: parse_login,
     4: parse_single_ac_status,
-    5: parse_single_ac_charging_status,
-    6: parse_single_ac_charging_status,
     7: parse_charge_start,
     8: parse_charge_stop,
-    9: parse_session_record,
     13: parse_single_ac_status,
-    257: parse_system_time,
     262: parse_version,
     263: parse_output_amps,
     264: parse_name,
     271: parse_system_language,
     274: parse_temperature_unit,
+    **_CLOCK_PARSERS,
 }
+
+
+def parse_command_data(
+    command: int, data: bytes, identifier: str, *, clock_timezone: tzinfo | None = None
+) -> dict[str, Any]:
+    """Decode a charger reply using the site time zone for clock fields."""
+
+    if (clock_parser := _CLOCK_PARSERS.get(command)) is not None:
+        return clock_parser(data, identifier, clock_timezone=clock_timezone)
+    parser = PARSERS.get(command)
+    return {} if parser is None else parser(data, identifier)
