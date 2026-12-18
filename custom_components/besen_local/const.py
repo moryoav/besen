@@ -7,6 +7,8 @@ from homeassistant.const import Platform
 DOMAIN: Final = "besen_local"
 CONF_TRANSPORT: Final = "transport"
 CONF_SERIAL: Final = "serial"
+CONF_SHOW_SESSION_PARTICIPANTS: Final = "show_session_participants"
+DEFAULT_SHOW_SESSION_PARTICIPANTS: Final = True
 TRANSPORT_BLUETOOTH: Final = "bluetooth"
 TRANSPORT_LAN: Final = "lan"
 NAME: Final = "Besen"

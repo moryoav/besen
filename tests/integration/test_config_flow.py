@@ -14,7 +14,12 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import config_validation as cv
 
 from custom_components.besen_local._client.exceptions import CannotConnect, InvalidAuth
-from custom_components.besen_local.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
+from custom_components.besen_local.const import (
+    CONF_SERIAL,
+    CONF_SHOW_SESSION_PARTICIPANTS,
+    CONF_TRANSPORT,
+    DOMAIN,
+)
 
 from .bluetooth import generate_advertisement_data, generate_ble_device
 from .conftest import (
@@ -51,7 +56,7 @@ def _discovery(name: str | None = FIXTURE_NAME) -> BluetoothServiceInfoBleak:
     )
 
 
-def _assert_create_entry(result: dict) -> None:
+def _assert_create_entry(result: dict, *, show_participants: bool = True) -> None:
     """Assert a successful flow result."""
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -62,7 +67,7 @@ def _assert_create_entry(result: dict) -> None:
         CONF_PIN: FIXTURE_PIN,
         CONF_SERIAL: "SERIAL",
     }
-    assert result["options"] == {}
+    assert result["options"] == {CONF_SHOW_SESSION_PARTICIPANTS: show_participants}
     assert result["result"].unique_id == FIXTURE_ADDRESS
 
 
@@ -242,10 +247,11 @@ async def test_user_step_success(
         {
             CONF_ADDRESS: FIXTURE_ADDRESS,
             CONF_PIN: FIXTURE_PIN,
+            CONF_SHOW_SESSION_PARTICIPANTS: False,
         },
     )
 
-    _assert_create_entry(result)
+    _assert_create_entry(result, show_participants=False)
 
 
 @pytest.mark.parametrize("invalid_pin", ["12345", "¹²³⁴⁵⁶"])

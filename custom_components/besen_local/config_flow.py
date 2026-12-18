@@ -37,7 +37,9 @@ from ._client.models import BesenData
 from ._client.udp import PROBE_PORT, BesenUdpClient
 from .const import (
     CONF_SERIAL,
+    CONF_SHOW_SESSION_PARTICIPANTS,
     CONF_TRANSPORT,
+    DEFAULT_SHOW_SESSION_PARTICIPANTS,
     DOMAIN,
     TRANSPORT_BLUETOOTH,
     TRANSPORT_LAN,
@@ -93,8 +95,20 @@ BLUETOOTH_SETUP_SCHEMA = probatio.Schema(
 REAUTH_SCHEMA = probatio.Schema({probatio.Required(CONF_PIN): PIN_SCHEMA})
 
 
+def _session_participants_schema(show_participants: bool) -> probatio.Schema:
+    """Return the per-charger session participant setting."""
+    return probatio.Schema(
+        {
+            probatio.Optional(
+                CONF_SHOW_SESSION_PARTICIPANTS, default=show_participants
+            ): bool
+        }
+    )
+
+
 def _user_schema(
     discoveries: dict[str, BluetoothServiceInfoBleak],
+    show_participants: bool,
 ) -> probatio.Schema:
     """Return the user step schema."""
 
@@ -110,7 +124,7 @@ def _user_schema(
             probatio.Optional(CONF_HOST): str,
             probatio.Optional(CONF_SETUP_WIFI, default=False): bool,
         }
-    )
+    ).extend(_session_participants_schema(show_participants))
 
 
 async def _async_validate_input(
@@ -177,6 +191,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._discovered_devices: dict[str, BluetoothServiceInfoBleak] = {}
         self._pending_data: dict[str, Any] = {}
         self._pending_title = "Besen"
+        self._show_session_participants = DEFAULT_SHOW_SESSION_PARTICIPANTS
         self._operation_task: asyncio.Task[None] | None = None
         self._operation_error: str | None = None
         self._operation_step = "lan"
@@ -184,6 +199,25 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._wifi_bluetooth_data: dict[str, Any] | None = None
         self._removed = False
         self._connection: BesenConnectionState | None = None
+
+    @staticmethod
+    @callback
+    @override
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> BesenOptionsFlow:
+        """Allow the session participant setting to be changed from Configure."""
+        return BesenOptionsFlow()
+
+    def _create_setup_entry(self, title: str, data: dict[str, Any]) -> ConfigFlowResult:
+        """Save verified charger data and the option chosen during setup."""
+        return self.async_create_entry(
+            title=title,
+            data=data,
+            options={
+                CONF_SHOW_SESSION_PARTICIPANTS: self._show_session_participants,
+            },
+        )
 
     async def _async_use_connection(self, connection: BesenConnectionState) -> None:
         """Release retained cleanup before switching validation ownership."""
@@ -238,6 +272,9 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         assert self._discovered_address is not None
         errors: dict[str, str] = {}
         if user_input is not None:
+            self._show_session_participants = user_input.get(
+                CONF_SHOW_SESSION_PARTICIPANTS, self._show_session_participants
+            )
             pin = user_input[CONF_PIN]
             try:
                 title, serial = await self._async_validate_bluetooth(
@@ -266,14 +303,13 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if user_input.get(CONF_SETUP_WIFI):
                     self._pending_data, self._pending_title = data, title
                     return await self.async_step_wifi()
-                return self.async_create_entry(
-                    title=title,
-                    data=data,
-                )
+                return self._create_setup_entry(title, data)
 
         return self.async_show_form(
             step_id="bluetooth_confirm",
-            data_schema=BLUETOOTH_SETUP_SCHEMA,
+            data_schema=BLUETOOTH_SETUP_SCHEMA.extend(
+                _session_participants_schema(self._show_session_participants)
+            ),
             errors=errors,
         )
 
@@ -286,12 +322,17 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         errors: dict[str, str] = {}
         if user_input is not None:
+            self._show_session_participants = user_input.get(
+                CONF_SHOW_SESSION_PARTICIPANTS, self._show_session_participants
+            )
             if user_input.get(CONF_HOST):
                 return await self.async_step_lan(user_input)
             if not user_input.get(CONF_ADDRESS):
                 return self.async_show_form(
                     step_id="user",
-                    data_schema=_user_schema(self._discovered_devices),
+                    data_schema=_user_schema(
+                        self._discovered_devices, self._show_session_participants
+                    ),
                     errors={"base": "choose_connection"},
                 )
             address = user_input[CONF_ADDRESS]
@@ -326,10 +367,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if user_input.get(CONF_SETUP_WIFI):
                     self._pending_data, self._pending_title = data, title
                     return await self.async_step_wifi()
-                return self.async_create_entry(
-                    title=title,
-                    data=data,
-                )
+                return self._create_setup_entry(title, data)
 
         if not self._discovered_devices:
             await bluetooth.async_request_active_scan(self.hass)
@@ -346,7 +384,9 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=_user_schema(self._discovered_devices),
+            data_schema=_user_schema(
+                self._discovered_devices, self._show_session_participants
+            ),
             errors=errors,
         )
 
@@ -406,16 +446,37 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Offer an explicit connection choice for the existing charger."""
+        """Offer connection and session participant settings for this charger."""
         entry = self._get_reconfigure_entry()
         self._connection = async_get_connection_state(self.hass, entry.entry_id)
         await self.async_set_unique_id(entry.unique_id or entry.data[CONF_ADDRESS])
         self._pending_data = self._entry_data(entry)
         self._pending_title = entry.title
-        options = ["lan", "use_bluetooth"]
+        options = ["lan", "use_bluetooth", "session_participants"]
         if not entry.data[CONF_ADDRESS].startswith("lan:"):
             options.insert(0, "wifi")
         return self.async_show_menu(step_id="reconfigure", menu_options=options)
+
+    async def async_step_session_participants(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the sensor option from the reconfigure menu."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            return self.async_update_reload_and_abort(
+                entry,
+                options={**entry.options, **user_input},
+                reason="session_participants_updated",
+                reload_even_if_entry_is_unchanged=False,
+            )
+        return self.async_show_form(
+            step_id="session_participants",
+            data_schema=_session_participants_schema(
+                entry.options.get(
+                    CONF_SHOW_SESSION_PARTICIPANTS, DEFAULT_SHOW_SESSION_PARTICIPANTS
+                )
+            ),
+        )
 
     async def async_step_wifi(
         self, user_input: dict[str, Any] | None = None
@@ -860,9 +921,7 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         assert serial is not None
         await self.async_set_unique_id(self._pending_data[CONF_ADDRESS])
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(
-            title=self._pending_title, data=self._pending_data
-        )
+        return self._create_setup_entry(self._pending_title, self._pending_data)
 
     def _connection_error_form(self, errors: dict[str, str]) -> ConfigFlowResult:
         """Return to the form that started connection validation."""
@@ -931,3 +990,23 @@ class BesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 "Besen removed setup cleanup",
                 eager_start=False,
             )
+
+
+class BesenOptionsFlow(config_entries.OptionsFlowWithReload):
+    """Manage session participant visibility for a configured charger."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show or hide the charge session participant attributes."""
+        options = self.config_entry.options
+        if user_input is not None:
+            return self.async_create_entry(data={**options, **user_input})
+        return self.async_show_form(
+            step_id="init",
+            data_schema=_session_participants_schema(
+                options.get(
+                    CONF_SHOW_SESSION_PARTICIPANTS, DEFAULT_SHOW_SESSION_PARTICIPANTS
+                )
+            ),
+        )

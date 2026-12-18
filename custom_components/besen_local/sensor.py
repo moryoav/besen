@@ -26,6 +26,7 @@ from homeassistant.helpers.typing import StateType
 
 from . import BesenConfigEntry
 from ._client.models import BesenData
+from .const import CONF_SHOW_SESSION_PARTICIPANTS, DEFAULT_SHOW_SESSION_PARTICIPANTS
 from .coordinator import BesenCoordinator
 from .entity import BesenEntity
 
@@ -142,12 +143,24 @@ def _session_stop_reason(data: BesenData) -> str | None:
     return SESSION_STOP_REASONS.get(data.last_session.stop_reason_code, "unrecognized")
 
 
-def _last_session_attributes(data: BesenData) -> dict[str, Any] | None:
-    """Expose the last observed record separately from the active session."""
+def _session_start_attributes(
+    data: BesenData, show_participants: bool
+) -> dict[str, Any]:
+    """Return the current session ID and optionally its starter."""
+    attributes = {"session_id": data.charge.session_id}
+    if show_participants:
+        attributes["started_by"] = data.charge.session_started_by
+    return attributes
+
+
+def _last_session_attributes(
+    data: BesenData, show_participants: bool
+) -> dict[str, Any] | None:
+    """Return the last completed session's attributes."""
 
     if (record := data.last_session) is None:
         return None
-    return {
+    attributes: dict[str, Any] = {
         "session_id": record.session_id,
         "stop_reason_code": record.stop_reason_code,
         "started_at": None
@@ -155,6 +168,9 @@ def _last_session_attributes(data: BesenData) -> dict[str, Any] | None:
         else record.started_at.isoformat(),
         "ended_at": None if record.ended_at is None else record.ended_at.isoformat(),
     }
+    if show_participants:
+        attributes.update(started_by=record.started_by, stopped_by=record.stopped_by)
+    return attributes
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -163,7 +179,7 @@ class BesenSensorEntityDescription(SensorEntityDescription):
 
     value_fn: Callable[[BesenData], StateType | datetime]
     three_phase_only: bool = False
-    attributes_fn: Callable[[BesenData], dict[str, Any] | None] | None = None
+    attributes_fn: Callable[[BesenData, bool], dict[str, Any] | None] | None = None
 
 
 SENSOR_DESCRIPTIONS: tuple[BesenSensorEntityDescription, ...] = (
@@ -250,7 +266,7 @@ SENSOR_DESCRIPTIONS: tuple[BesenSensorEntityDescription, ...] = (
         translation_key="session_start",
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda data: data.charge.session_start,
-        attributes_fn=lambda data: {"session_id": data.charge.session_id},
+        attributes_fn=_session_start_attributes,
     ),
     BesenSensorEntityDescription(
         key="last_session_stop_reason",
@@ -459,4 +475,7 @@ class BesenSensor(BesenEntity, SensorEntity):
 
         if (attributes_fn := self.entity_description.attributes_fn) is None:
             return None
-        return attributes_fn(self.coordinator.data)
+        show_participants = self.coordinator.config_entry.options.get(
+            CONF_SHOW_SESSION_PARTICIPANTS, DEFAULT_SHOW_SESSION_PARTICIPANTS
+        )
+        return attributes_fn(self.coordinator.data, show_participants)
