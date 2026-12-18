@@ -149,8 +149,6 @@ def _last_session_attributes(data: BesenData) -> dict[str, Any] | None:
         return None
     return {
         "session_id": record.session_id,
-        "started_by": record.started_by,
-        "stopped_by": record.stopped_by,
         "stop_reason_code": record.stop_reason_code,
         "started_at": None
         if record.started_at is None
@@ -252,10 +250,7 @@ SENSOR_DESCRIPTIONS: tuple[BesenSensorEntityDescription, ...] = (
         translation_key="session_start",
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda data: data.charge.session_start,
-        attributes_fn=lambda data: {
-            "session_id": data.charge.session_id,
-            "started_by": data.charge.session_started_by,
-        },
+        attributes_fn=lambda data: {"session_id": data.charge.session_id},
     ),
     BesenSensorEntityDescription(
         key="last_session_stop_reason",

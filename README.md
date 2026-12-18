@@ -100,12 +100,11 @@ Each charger uses one active connection at a time. If LAN goes down and the char
 | Internal temperature, charging status, charging message | Enabled by default. |
 | Active connection | Diagnostic entity showing Wi-Fi, Bluetooth, or Disconnected. Enabled by default. |
 | Session current limit, scheduled start, charging time limit | Disabled by default. |
-| **Last session stop reason** | Enabled by default. Includes the reported starter and stopper, session ID, raw reason code and start/end times as attributes. |
+| **Last session stop reason** | Enabled by default. Includes the session ID, raw reason code, and start and end times as attributes. |
 | External temperature, error state, plug state, output state, current state | Diagnostic entities; disabled by default. |
 | L1 voltage and current; L2/L3 voltage and current on three-phase chargers | Diagnostic entities; disabled by default. |
 
-The **Session start** sensor also exposes the reported session ID and starter.
-Participant values are the identifiers reported by the charger.
+The **Session start** sensor also reports the session ID.
 **Last session stop reason** starts unknown after setup or reload and updates
 when the charger reports a session end over the active connection. See [session sensors](docs/session-sensors.md).
 
