@@ -2,7 +2,7 @@ start_charging:
   target:
     entity:
       domain: switch
-      integration: besen
+      integration: besen_local
   fields:
     start:
       required: false
