@@ -104,7 +104,9 @@ Each charger uses one active connection at a time. If LAN goes down and the char
 | External temperature, error state, plug state, output state, current state | Diagnostic entities; disabled by default. |
 | L1 voltage and current; L2/L3 voltage and current on three-phase chargers | Diagnostic entities; disabled by default. |
 
-The **Session start** sensor also reports the session ID.
+The **Session start** sensor also reports the session ID. By default, the two
+session sensors show the charger-reported starter and stopper. Use **Show session
+starter and stopper** in the charger settings to control those attributes.
 **Last session stop reason** starts unknown after setup or reload and updates
 when the charger reports a session end over the active connection. See [session sensors](docs/session-sensors.md).
 

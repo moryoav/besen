@@ -39,7 +39,12 @@ from custom_components.besen_local._client.exceptions import CannotConnect, Inva
 from custom_components.besen_local._client.udp import PROBE_PORT, BesenUdpClient
 from custom_components.besen_local.config_flow import CONF_SSID, BesenConfigFlow
 from custom_components.besen_local.connection import BesenConnection
-from custom_components.besen_local.const import CONF_SERIAL, CONF_TRANSPORT, DOMAIN
+from custom_components.besen_local.const import (
+    CONF_SERIAL,
+    CONF_SHOW_SESSION_PARTICIPANTS,
+    CONF_TRANSPORT,
+    DOMAIN,
+)
 from custom_components.besen_local.diagnostics import async_get_config_entry_diagnostics
 from custom_components.besen_local.lan import (
     async_acquire_udp_hub,
@@ -111,10 +116,10 @@ def flow_for(
     return flow
 
 
-async def test_reconfigure_offers_connection_selection(
+async def test_reconfigure_offers_connection_and_session_settings(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """Test that reconfigure offers only connection selection."""
+    """Test that reconfigure offers connection and session settings."""
 
     mock_config_entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
@@ -122,7 +127,12 @@ async def test_reconfigure_offers_connection_selection(
         context={"source": SOURCE_RECONFIGURE, "entry_id": mock_config_entry.entry_id},
     )
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["wifi", "lan", "use_bluetooth"]
+    assert result["menu_options"] == [
+        "wifi",
+        "lan",
+        "use_bluetooth",
+        "session_participants",
+    ]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "lan"}
     )
@@ -158,7 +168,12 @@ async def test_wifi_from_bluetooth_setup(
         DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=FAKE_SERVICE_INFO
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_PIN: FIXTURE_PIN, "setup_wifi": True}
+        result["flow_id"],
+        {
+            CONF_PIN: FIXTURE_PIN,
+            "setup_wifi": True,
+            CONF_SHOW_SESSION_PARTICIPANTS: False,
+        },
     )
     assert result["step_id"] == "wifi"
     with patch("custom_components.besen_local.config_flow.WIFI_COMMIT_DELAY", 0):
@@ -188,6 +203,7 @@ async def test_wifi_from_bluetooth_setup(
     assert result["data"][CONF_SERIAL] == SERIAL
     assert result["data"].get(CONF_HOST) == (HOST if use_lan else None)
     assert result["data"][CONF_TRANSPORT] == ("lan" if use_lan else "bluetooth")
+    assert result["options"][CONF_SHOW_SESSION_PARTICIPANTS] is False
     assert CONF_SSID not in result["data"]
     assert CONF_PASSWORD not in result["data"]
     mock_besen_client.async_configure_wifi.assert_awaited_once_with(
@@ -1289,7 +1305,12 @@ async def test_lan_setup_flow_checks_connection_before_creating_entry(
         DOMAIN, context={"source": SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: HOST, CONF_PIN: FIXTURE_PIN}
+        result["flow_id"],
+        {
+            CONF_HOST: HOST,
+            CONF_PIN: FIXTURE_PIN,
+            CONF_SHOW_SESSION_PARTICIPANTS: False,
+        },
     )
     assert result["type"] is FlowResultType.SHOW_PROGRESS
     await hass.async_block_till_done()
@@ -1297,6 +1318,7 @@ async def test_lan_setup_flow_checks_connection_before_creating_entry(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_ADDRESS] == f"lan:{SERIAL}"
     assert result["data"][CONF_TRANSPORT] == "lan"
+    assert result["options"][CONF_SHOW_SESSION_PARTICIPANTS] is False
 
 
 async def test_bluetooth_reconfigure_rejects_another_configured_charger(

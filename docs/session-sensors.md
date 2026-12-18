@@ -6,8 +6,8 @@ observed stop reason. These sensors support single- and three-phase chargers.
 
 | Entity name | Native value | Default | Meaning |
 | --- | --- | --- | --- |
-| Session start | Timestamp | Enabled | When the charger started the session. Power delivery can begin later. The `session_id` attribute identifies the reported session. |
-| Last session stop reason | Enum | Enabled | Why the last session observed by this client ended. Attributes contain `session_id`, `stop_reason_code`, `started_at` and `ended_at`. |
+| Session start | Timestamp | Enabled | When the charger started the session. Power delivery can begin later. Attributes contain `session_id` and, when enabled, `started_by`. |
+| Last session stop reason | Enum | Enabled | Why the last session observed by this client ended. Attributes contain `session_id`, `stop_reason_code`, `started_at` and `ended_at`. When enabled, they also contain `started_by` and `stopped_by`. |
 | Session duration | Seconds | Enabled | Elapsed session time reported by the charger, not a locally running timer. |
 | Session current limit | Amperes | Disabled | Current limit recorded for the session, separate from the **Charging current** setting. |
 | Scheduled start | Timestamp | Disabled | Start time of a scheduled (delayed) session. For an immediate start, the time the start was requested. Unknown unless a schedule is pending or a session is running. |
@@ -39,9 +39,6 @@ unplugged**. It is separate from the active session and does not replace Session
 energy or Session duration. An unknown numeric reason is shown as **Unrecognized
 reason**, with the original code in `stop_reason_code`.
 
-Phone and RFID card identifiers are omitted from sensor attributes and redacted
-from diagnostic downloads.
-
 The last reason starts unknown after setup, reload or restart and updates when
 a `0x0009` end record arrives. A reconnect or automatic transport handover
 keeps the last observed record. The sensor is unavailable while the charger
@@ -52,7 +49,18 @@ attribute to trigger an automation when the reported end time changes. Some
 reports omit the end time. Phone-app clock adjustments can affect how firmware
 times compare with local wall time.
 
-## Upgrading from earlier releases
+## Session starter and stopper
+
+**Show session starter and stopper** is on by default for new and existing
+chargers. When enabled, the session sensors show the original values the
+charger reports. A value can identify a phone or RFID card, and Home Assistant
+can store it in Recorder. Diagnostic downloads redact those values.
+
+Turn the setting off during setup, from **Configure**, or from **Reconfigure**
+then **Session starter and stopper**. Home Assistant reloads that charger entry
+and removes the participant attributes from its sensor states.
+
+### Recorder history
 
 Identifiers already saved by Recorder can remain in its database until the
 old entries are purged. The optional `recorder.purge_entities` action deletes

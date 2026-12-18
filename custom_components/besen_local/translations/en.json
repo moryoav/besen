@@ -6,7 +6,8 @@
             "not_supported": "This Bluetooth device is not a supported Besen charger.",
             "reauth_successful": "Reauthentication was successful",
             "reconfigure_successful": "Connection settings updated.",
-            "bluetooth_address_unknown": "This charger was added through LAN and has no saved Bluetooth address."
+            "bluetooth_address_unknown": "This charger was added through LAN and has no saved Bluetooth address.",
+            "session_participants_updated": "Session starter and stopper settings updated."
         },
         "error": {
             "cannot_connect": "Failed to connect",
@@ -26,10 +27,12 @@
             "bluetooth_confirm": {
                 "data": {
                     "pin": "PIN code",
-                    "setup_wifi": "Set up Wi-Fi"
+                    "setup_wifi": "Set up Wi-Fi",
+                    "show_session_participants": "Show session starter and stopper"
                 },
                 "data_description": {
-                    "pin": "The 6-digit Bluetooth PIN configured on the charger."
+                    "pin": "The 6-digit Bluetooth PIN configured on the charger.",
+                    "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
                 },
                 "description": "Enter the 6-digit Bluetooth PIN for this charger.",
                 "title": "Set up Besen"
@@ -49,24 +52,36 @@
                     "address": "Device",
                     "pin": "PIN code",
                     "host": "LAN address (optional)",
-                    "setup_wifi": "Set up Wi-Fi"
+                    "setup_wifi": "Set up Wi-Fi",
+                    "show_session_participants": "Show session starter and stopper"
                 },
                 "data_description": {
                     "address": "The discovered Besen charger to set up.",
                     "pin": "The 6-digit PIN configured on the charger.",
                     "host": "The IP address or hostname of a charger already connected to Wi-Fi. Leave empty to use Bluetooth.",
-                    "setup_wifi": "Select a Bluetooth charger and leave the LAN address empty to set up Wi-Fi."
+                    "setup_wifi": "Select a Bluetooth charger and leave the LAN address empty to set up Wi-Fi.",
+                    "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
                 },
                 "description": "Select a discovered Bluetooth charger or enter the IP address or hostname of a charger already connected to your LAN. Enter its 6-digit PIN.",
                 "title": "Set up Besen"
             },
             "reconfigure": {
-                "title": "Charger connection",
-                "description": "Choose the connection for this charger. Home Assistant checks the new connection before saving it. Existing entities and history are kept.",
+                "title": "Charger settings",
+                "description": "Choose the connection for this charger or change which session attributes Home Assistant shows. Home Assistant checks a new connection before saving it.",
                 "menu_options": {
                     "lan": "Use LAN",
                     "use_bluetooth": "Use Bluetooth",
-                    "wifi": "Set up or change Wi-Fi"
+                    "wifi": "Set up or change Wi-Fi",
+                    "session_participants": "Session starter and stopper"
+                }
+            },
+            "session_participants": {
+                "title": "Session starter and stopper",
+                "data": {
+                    "show_session_participants": "Show session starter and stopper"
+                },
+                "data_description": {
+                    "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
                 }
             },
             "lan": {
@@ -305,6 +320,19 @@
         },
         "no_connectable_path": {
             "message": "No connectable Bluetooth path is available for this charger: {reason}"
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Session starter and stopper",
+                "data": {
+                    "show_session_participants": "Show session starter and stopper"
+                },
+                "data_description": {
+                    "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
+                }
+            }
         }
     },
     "services": {
