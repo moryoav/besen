@@ -66,8 +66,8 @@
       "sha256": "a332a2d1985f91eca3250eb3126f2a3f908e747770293ccfb70b690b84ce7b89"
     },
     "sensor.py": {
-      "reason": "Add the Active connection diagnostic sensor. Expose the last observed session stop reason and reported session metadata. Import the bundled charger client.",
-      "sha256": "ea756a171c8d8a4c54c8416a0371b35be71b418bc4cf14f913b31b6545b2e370"
+      "reason": "Add the Active connection diagnostic sensor. Expose session metadata and the last stop reason. Keep phone and card identifiers out of sensor attributes. Import the bundled charger client.",
+      "sha256": "c136989b5f3ddc5f643bdc6a5c395cc2d31d415d5defca23c371128b86a97441"
     },
     "services.py": {
       "reason": "Import the bundled charger client.",

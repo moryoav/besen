@@ -6,8 +6,8 @@ observed stop reason. These sensors support single- and three-phase chargers.
 
 | Entity name | Native value | Default | Meaning |
 | --- | --- | --- | --- |
-| Session start | Timestamp | Enabled | When the charger started the session. Power delivery can begin later. Attributes contain `session_id` and `started_by`. |
-| Last session stop reason | Enum | Enabled | Why the last session observed by this client ended. Attributes contain `session_id`, `started_by`, `stopped_by`, `stop_reason_code`, `started_at` and `ended_at`. |
+| Session start | Timestamp | Enabled | When the charger started the session. Power delivery can begin later. The `session_id` attribute identifies the reported session. |
+| Last session stop reason | Enum | Enabled | Why the last session observed by this client ended. Attributes contain `session_id`, `stop_reason_code`, `started_at` and `ended_at`. |
 | Session duration | Seconds | Enabled | Elapsed session time reported by the charger, not a locally running timer. |
 | Session current limit | Amperes | Disabled | Current limit recorded for the session, separate from the **Charging current** setting. |
 | Scheduled start | Timestamp | Disabled | Start time of a scheduled (delayed) session. For an immediate start, the time the start was requested. Unknown unless a schedule is pending or a session is running. |
@@ -31,7 +31,7 @@ numbers. A later report without these values clears them. All sensors become
 unavailable when the connection or authentication is lost. The sensors add no
 polling and no charging commands.
 
-## Session source and stop reason
+## Last session stop reason
 
 **Last session stop reason** reports readable states such as **Stopped by
 software**, **Stopped by button**, **Car finished charging** and **Cable
@@ -39,10 +39,8 @@ unplugged**. It is separate from the active session and does not replace Session
 energy or Session duration. An unknown numeric reason is shown as **Unrecognized
 reason**, with the original code in `stop_reason_code`.
 
-The starter and stopper are the identities reported by the firmware. For
-example, `Key` is the button identity and `evseMQTT` is the Python client's
-identity. Another value may identify a phone or card. The stop-reason code provides the firmware's explanation. These identifiers
-appear in entity attributes and are redacted from diagnostic downloads.
+Phone and RFID card identifiers are omitted from sensor attributes and redacted
+from diagnostic downloads.
 
 The last reason starts unknown after setup, reload or restart and updates when
 a `0x0009` end record arrives. A reconnect or automatic transport handover

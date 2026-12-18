@@ -55,8 +55,8 @@ async def test_visible_stop_reason(
 
     record = SessionRecord(
         session_id="shared-minute-id",
-        started_by="client-A",
-        stopped_by="Key",
+        started_by="private-phone-A",
+        stopped_by="private-card-B",
         started_at=STARTED,
         ended_at=ENDED,
         stop_reason_code=code,
@@ -66,8 +66,8 @@ async def test_visible_stop_reason(
     assert (state := hass.states.get(REASON_ENTITY)) is not None
     assert state.state == expected
     assert state.attributes["session_id"] == "shared-minute-id"
-    assert state.attributes["started_by"] == "client-A"
-    assert state.attributes["stopped_by"] == "Key"
+    assert "started_by" not in state.attributes
+    assert "stopped_by" not in state.attributes
     assert state.attributes["stop_reason_code"] == code
     assert state.attributes["started_at"] == STARTED.isoformat()
     assert state.attributes["ended_at"] == ENDED.isoformat()
@@ -75,8 +75,8 @@ async def test_visible_stop_reason(
     # A new session with the same ID and reason must still update the attributes.
     later = SessionRecord(
         session_id="shared-minute-id",
-        started_by="client-A",
-        stopped_by="Key",
+        started_by="private-phone-A",
+        stopped_by="private-card-B",
         started_at=STARTED + timedelta(seconds=20),
         ended_at=ENDED + timedelta(seconds=20),
         stop_reason_code=code,
@@ -94,7 +94,7 @@ async def test_active_and_last_session_are_independent(
     mock_config_entry: MockConfigEntry,
     mock_besen_client: Mock,
 ) -> None:
-    """Current ownership clears with its report while the last end stays cached."""
+    """Current session metadata clears while the last end stays cached."""
 
     await setup_integration(hass, mock_config_entry, [Platform.SENSOR])
     previous = SessionRecord(stop_reason_code=24, started_by="previous-client")
@@ -107,9 +107,10 @@ async def test_active_and_last_session_are_independent(
     await hass.async_block_till_done()
     assert (state := hass.states.get(START_ENTITY)) is not None
     assert state.attributes["session_id"] == "current-id"
-    assert state.attributes["started_by"] == "Key"
+    assert "started_by" not in state.attributes
+    assert "stopped_by" not in state.attributes
     assert (reason := hass.states.get(REASON_ENTITY)) is not None
-    assert reason.attributes["started_by"] == "previous-client"
+    assert reason.state == "stopped_by_button"
     assert reason.attributes["ended_at"] is None
 
     publish_besen_state(mock_besen_client, current.updated(charge=ChargeStatus()))
@@ -117,7 +118,8 @@ async def test_active_and_last_session_are_independent(
     assert (state := hass.states.get(START_ENTITY)) is not None
     assert state.state == STATE_UNKNOWN
     assert state.attributes["session_id"] is None
-    assert state.attributes["started_by"] is None
+    assert "started_by" not in state.attributes
+    assert "stopped_by" not in state.attributes
     assert hass.states.get(REASON_ENTITY) == reason
 
     publish_besen_state(mock_besen_client, current.updated(available=False))
