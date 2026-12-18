@@ -8,6 +8,17 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-18 (Besen Local)
+
+### Fixed
+
+- Fixed the **Start charging** action target so the Home Assistant action editor offers the Besen Local **Charge** switch. [PR #27](https://github.com/moryoav/besen/pull/27)
+
+### Privacy
+
+- Removed `started_by` and `stopped_by` from session sensor attributes to keep phone and RFID card identifiers out of entity state and new Recorder entries. Update any automations or templates that read those attributes. [PR #28](https://github.com/moryoav/besen/pull/28)
+- Documented how Home Assistant retains previously recorded entries. [Session sensor guide](https://github.com/moryoav/besen/blob/v1.2.3/docs/session-sensors.md#upgrading-from-earlier-releases)
+
 ## [1.2.2] - 2026-12-15 (Besen Local)
 
 ### Fixed
