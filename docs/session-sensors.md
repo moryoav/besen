@@ -52,6 +52,13 @@ attribute to trigger an automation when the reported end time changes. Some
 reports omit the end time. Phone-app clock adjustments can affect how firmware
 times compare with local wall time.
 
+## Upgrading from earlier releases
+
+Identifiers already saved by Recorder can remain in its database until the
+old entries are purged. The optional `recorder.purge_entities` action deletes
+recorded history for the selected sensors. See [Recorder retention settings](https://www.home-assistant.io/integrations/recorder/#customizing-the-recorder-configuration)
+and [Purge Recorder entities](https://www.home-assistant.io/actions/recorder.purge_entities/).
+
 ## Protocol and validation
 
 The existing parser handles both current (`0x0005`) and completed (`0x0006`)
