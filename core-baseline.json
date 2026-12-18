@@ -73,6 +73,10 @@
       "reason": "Import the bundled charger client.",
       "sha256": "7366f612c81b9df6e1376c394b3824ce0bdade6044c2d2b119c0472e007fa684"
     },
+    "services.yaml": {
+      "reason": "Target Besen Local switches in the Home Assistant action editor.",
+      "sha256": "64de1a63bd77acd0fdcbb9a928770566795d3fe1e2b7acb8cd03af2b3c8315d5"
+    },
     "strings.json": {
       "sha256": "1a52a5a87b70da8a45429c302bbfafe1ebf1b864d1be10dedd3d158770cb6843",
       "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Translate the Active connection sensor states. Translate the session stop reason sensor and its states."

@@ -10,6 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.service import async_get_all_descriptions
 
 from custom_components.besen_local._client.exceptions import CommandFailed
 from custom_components.besen_local.const import DOMAIN
@@ -20,6 +21,19 @@ from .conftest import setup_integration
 ENTITY_ID = "switch.garage_charge"
 START = "2026-10-01T22:00:00+00:00"
 START_UTC = datetime(2026, 10, 1, 22, 0, tzinfo=UTC)
+
+
+async def test_start_charging_target(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_besen_client: Mock,
+) -> None:
+    """Test that the action editor targets Besen Local switches."""
+    await setup_integration(hass, mock_config_entry, [Platform.SWITCH])
+
+    descriptions = await async_get_all_descriptions(hass)
+    target = descriptions[DOMAIN][BesenService.START_CHARGING]["target"]
+    assert target["entity"] == [{"domain": ["switch"], "integration": DOMAIN}]
 
 
 @pytest.mark.parametrize(
