@@ -8,6 +8,20 @@ The `besen` Python library was developed in this repository until 0.4.8. Its ent
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28 (Besen Local)
+
+### Added
+
+- Restored `started_by` and `stopped_by` through **Show session starter and stopper**, a per-charger setting that starts off for new setups and upgraded entries without a saved preference. Enable it during setup, in **Configure**, or in **Reconfigure** > **Session starter and stopper**. [PR #29](https://github.com/moryoav/besen/pull/29)
+
+### Privacy
+
+- Documented that enabling the setting can expose phone or RFID card identifiers to Home Assistant users who can read the sensors. Recorder can save those values. Turning the setting off hides the attributes again, and previously saved values follow Recorder retention settings. [Session sensor guide](https://github.com/moryoav/besen/blob/v1.3.0/docs/session-sensors.md#session-starter-and-stopper)
+
+### Changed
+
+- Updated installation instructions to use the default Home Assistant Marketplace catalog. [Catalog addition](https://github.com/hacs/default/pull/15450)
+
 ## [1.2.3] - 2026-12-18 (Besen Local)
 
 ### Fixed
