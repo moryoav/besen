@@ -53,7 +53,7 @@ Before setup, have:
 
 Besen Local requires **Home Assistant 2026.11.0 or newer**. If you use the previous Besen custom package, see the [migration guide](docs/migration.md) before installing.
 
-Search Marketplace for **Besen Local** and select **Install**. If it doesn't appear in search, use the button below to add the custom repository. Connect GitHub if Marketplace prompts you, then select **Install**.
+Open **Settings** > **Marketplace**, search for **Besen Local**, and select **Install**. Follow the setup dialog to add your charger.
 
 [![Open Besen Local in Marketplace][marketplace-badge]][marketplace-url]
 
