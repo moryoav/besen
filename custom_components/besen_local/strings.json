@@ -32,7 +32,7 @@
         },
         "data_description": {
           "pin": "The 6-digit Bluetooth PIN configured on the charger.",
-          "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
+          "show_session_participants": "Users who can read the sensors can see these charger-reported values. They can identify a phone or RFID card and may be stored in Home Assistant history."
         },
         "description": "Enter the 6-digit Bluetooth PIN for this charger.",
         "title": "Set up Besen"
@@ -77,7 +77,7 @@
           "show_session_participants": "Show session starter and stopper"
         },
         "data_description": {
-          "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
+          "show_session_participants": "Users who can read the sensors can see these charger-reported values. They can identify a phone or RFID card and may be stored in Home Assistant history."
         }
       },
       "use_bluetooth": {
@@ -103,7 +103,7 @@
           "host": "The IP address or hostname of a charger already connected to Wi-Fi. Leave empty to use Bluetooth.",
           "pin": "The 6-digit PIN configured on the charger.",
           "setup_wifi": "Select a Bluetooth charger and leave the LAN address empty to set up Wi-Fi.",
-          "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
+          "show_session_participants": "Users who can read the sensors can see these charger-reported values. They can identify a phone or RFID card and may be stored in Home Assistant history."
         },
         "description": "Select a discovered Bluetooth charger or enter the IP address or hostname of a charger already connected to your LAN. Enter its 6-digit PIN.",
         "title": "Set up Besen"
@@ -327,7 +327,7 @@
           "show_session_participants": "Show session starter and stopper"
         },
         "data_description": {
-          "show_session_participants": "Show the charger-reported identities in sensor attributes. They can identify a phone or RFID card and can appear in Home Assistant history."
+          "show_session_participants": "Users who can read the sensors can see these charger-reported values. They can identify a phone or RFID card and may be stored in Home Assistant history."
         }
       }
     }

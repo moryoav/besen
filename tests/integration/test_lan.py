@@ -172,7 +172,7 @@ async def test_wifi_from_bluetooth_setup(
         {
             CONF_PIN: FIXTURE_PIN,
             "setup_wifi": True,
-            CONF_SHOW_SESSION_PARTICIPANTS: False,
+            CONF_SHOW_SESSION_PARTICIPANTS: True,
         },
     )
     assert result["step_id"] == "wifi"
@@ -203,7 +203,7 @@ async def test_wifi_from_bluetooth_setup(
     assert result["data"][CONF_SERIAL] == SERIAL
     assert result["data"].get(CONF_HOST) == (HOST if use_lan else None)
     assert result["data"][CONF_TRANSPORT] == ("lan" if use_lan else "bluetooth")
-    assert result["options"][CONF_SHOW_SESSION_PARTICIPANTS] is False
+    assert result["options"][CONF_SHOW_SESSION_PARTICIPANTS] is True
     assert CONF_SSID not in result["data"]
     assert CONF_PASSWORD not in result["data"]
     mock_besen_client.async_configure_wifi.assert_awaited_once_with(
@@ -1306,11 +1306,7 @@ async def test_lan_setup_flow_checks_connection_before_creating_entry(
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {
-            CONF_HOST: HOST,
-            CONF_PIN: FIXTURE_PIN,
-            CONF_SHOW_SESSION_PARTICIPANTS: False,
-        },
+        {CONF_HOST: HOST, CONF_PIN: FIXTURE_PIN},
     )
     assert result["type"] is FlowResultType.SHOW_PROGRESS
     await hass.async_block_till_done()

@@ -56,7 +56,7 @@ def _discovery(name: str | None = FIXTURE_NAME) -> BluetoothServiceInfoBleak:
     )
 
 
-def _assert_create_entry(result: dict, *, show_participants: bool = True) -> None:
+def _assert_create_entry(result: dict, *, show_participants: bool = False) -> None:
     """Assert a successful flow result."""
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -247,11 +247,11 @@ async def test_user_step_success(
         {
             CONF_ADDRESS: FIXTURE_ADDRESS,
             CONF_PIN: FIXTURE_PIN,
-            CONF_SHOW_SESSION_PARTICIPANTS: False,
+            CONF_SHOW_SESSION_PARTICIPANTS: True,
         },
     )
 
-    _assert_create_entry(result, show_participants=False)
+    _assert_create_entry(result, show_participants=True)
 
 
 @pytest.mark.parametrize("invalid_pin", ["12345", "¹²³⁴⁵⁶"])

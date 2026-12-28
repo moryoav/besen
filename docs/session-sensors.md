@@ -51,14 +51,14 @@ times compare with local wall time.
 
 ## Session starter and stopper
 
-**Show session starter and stopper** is on by default for new and existing
-chargers. When enabled, the session sensors show the original values the
-charger reports. A value can identify a phone or RFID card, and Home Assistant
-can store it in Recorder. Diagnostic downloads redact those values.
+**Show session starter and stopper** is off by default for new and upgraded
+chargers. Enable it during setup, in **Configure**, or in **Reconfigure** >
+**Session starter and stopper** to show the original values the charger reports.
 
-Turn the setting off during setup, from **Configure**, or from **Reconfigure**
-then **Session starter and stopper**. Home Assistant reloads that charger entry
-and removes the participant attributes from its sensor states.
+Users who can read the sensors can see these values while the option is on.
+A value can identify a phone or RFID card, and Home Assistant can store it in
+Recorder. Diagnostic downloads redact those values. Changing the setting
+reloads an existing charger entry. Turning it off hides the attributes again.
 
 ### Recorder history
 

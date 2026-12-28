@@ -68,8 +68,8 @@ async def test_visible_stop_reason(
     assert (state := hass.states.get(REASON_ENTITY)) is not None
     assert state.state == expected
     assert state.attributes["session_id"] == "shared-minute-id"
-    assert state.attributes["started_by"] == "private-phone-A"
-    assert state.attributes["stopped_by"] == "private-card-B"
+    assert "started_by" not in state.attributes
+    assert "stopped_by" not in state.attributes
     assert state.attributes["stop_reason_code"] == code
     assert state.attributes["started_at"] == STARTED.isoformat()
     assert state.attributes["ended_at"] == ENDED.isoformat()
@@ -109,11 +109,11 @@ async def test_active_and_last_session_are_independent(
     await hass.async_block_till_done()
     assert (state := hass.states.get(START_ENTITY)) is not None
     assert state.attributes["session_id"] == "current-id"
-    assert state.attributes["started_by"] == "Key"
+    assert "started_by" not in state.attributes
     assert "stopped_by" not in state.attributes
     assert (reason := hass.states.get(REASON_ENTITY)) is not None
     assert reason.state == "stopped_by_button"
-    assert reason.attributes["started_by"] == "previous-client"
+    assert "started_by" not in reason.attributes
     assert reason.attributes["ended_at"] is None
 
     publish_besen_state(mock_besen_client, current.updated(charge=ChargeStatus()))
@@ -121,7 +121,7 @@ async def test_active_and_last_session_are_independent(
     assert (state := hass.states.get(START_ENTITY)) is not None
     assert state.state == STATE_UNKNOWN
     assert state.attributes["session_id"] is None
-    assert state.attributes["started_by"] is None
+    assert "started_by" not in state.attributes
     assert "stopped_by" not in state.attributes
     assert hass.states.get(REASON_ENTITY) == reason
 
@@ -136,60 +136,32 @@ async def test_active_and_last_session_are_independent(
 
 
 @pytest.mark.parametrize("reconfigure", [False, True], ids=["configure", "reconfigure"])
-async def test_hide_session_participants(
+async def test_session_participants_require_opt_in(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_besen_client: Mock,
     reconfigure: bool,
 ) -> None:
-    """Hide participant attributes on the saved entry through either flow."""
+    """Upgrade with identities hidden and require an explicit settings choice."""
     mock_besen_client.state = charger_state(
         charge=ChargeStatus(
-            session_start=STARTED, session_id="current-id", session_started_by="phone-A"
+            session_start=STARTED,
+            session_id="current-id",
+            session_started_by="private-phone-A",
         )
     ).updated(
         last_session=SessionRecord(
             session_id="previous-id",
-            started_by="phone-B",
-            stopped_by="card-C",
+            started_by="private-phone-B",
+            stopped_by="private-card-C",
             started_at=STARTED,
             ended_at=ENDED,
             stop_reason_code=12,
         )
     )
     await setup_integration(hass, mock_config_entry, [Platform.SENSOR])
+    assert CONF_SHOW_SESSION_PARTICIPANTS not in mock_config_entry.options
     original_data = dict(mock_config_entry.data)
-    assert (start := hass.states.get(START_ENTITY)) is not None
-    assert start.attributes["started_by"] == "phone-A"
-    assert (end := hass.states.get(REASON_ENTITY)) is not None
-    assert end.attributes["started_by"] == "phone-B"
-    assert end.attributes["stopped_by"] == "card-C"
-
-    if reconfigure:
-        result = await mock_config_entry.start_reconfigure_flow(hass)
-        assert result["type"] is FlowResultType.MENU
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"next_step_id": "session_participants"}
-        )
-        assert result["type"] is FlowResultType.FORM
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_SHOW_SESSION_PARTICIPANTS: False}
-        )
-        assert result["type"] is FlowResultType.ABORT
-        assert result["reason"] == "session_participants_updated"
-    else:
-        result = await hass.config_entries.options.async_init(
-            mock_config_entry.entry_id
-        )
-        assert result["type"] is FlowResultType.FORM
-        result = await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_SHOW_SESSION_PARTICIPANTS: False}
-        )
-        assert result["type"] is FlowResultType.CREATE_ENTRY
-    await hass.async_block_till_done()
-
-    assert mock_config_entry.options[CONF_SHOW_SESSION_PARTICIPANTS] is False
-    assert mock_config_entry.data == original_data
     assert (start := hass.states.get(START_ENTITY)) is not None
     assert start.attributes["session_id"] == "current-id"
     assert "started_by" not in start.attributes
@@ -197,8 +169,57 @@ async def test_hide_session_participants(
     assert end.state == "stopped_by_card"
     assert end.attributes["session_id"] == "previous-id"
     assert end.attributes["ended_at"] == ENDED.isoformat()
-    assert "started_by" not in end.attributes
-    assert "stopped_by" not in end.attributes
+    assert {"started_by", "stopped_by"}.isdisjoint(end.attributes)
+
+    async def set_visibility(enabled: bool) -> None:
+        previous = mock_config_entry.options.get(CONF_SHOW_SESSION_PARTICIPANTS, False)
+        user_input = {CONF_SHOW_SESSION_PARTICIPANTS: enabled}
+        if reconfigure:
+            flow = hass.config_entries.flow
+            result = await mock_config_entry.start_reconfigure_flow(hass)
+            assert result["type"] is FlowResultType.MENU
+            result = await flow.async_configure(
+                result["flow_id"], {"next_step_id": "session_participants"}
+            )
+            assert result["type"] is FlowResultType.FORM
+            assert result["data_schema"]({}) == {
+                CONF_SHOW_SESSION_PARTICIPANTS: previous
+            }
+
+            result = await flow.async_configure(result["flow_id"], user_input)
+            assert result["type"] is FlowResultType.ABORT
+            assert result["reason"] == "session_participants_updated"
+        else:
+            options_flow = hass.config_entries.options
+            result = await options_flow.async_init(mock_config_entry.entry_id)
+            assert result["type"] is FlowResultType.FORM
+            assert result["data_schema"]({}) == {
+                CONF_SHOW_SESSION_PARTICIPANTS: previous
+            }
+
+            result = await options_flow.async_configure(result["flow_id"], user_input)
+            assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert mock_config_entry.options[CONF_SHOW_SESSION_PARTICIPANTS] is enabled
+        assert mock_config_entry.data == original_data
+
+    await set_visibility(True)
+    assert (start := hass.states.get(START_ENTITY)) is not None
+    assert start.attributes["started_by"] == "private-phone-A"
+    assert (end := hass.states.get(REASON_ENTITY)) is not None
+    assert end.attributes["started_by"] == "private-phone-B"
+    assert end.attributes["stopped_by"] == "private-card-C"
+    diagnostics = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+    assert "private-" not in json.dumps(diagnostics, default=str)
+
+    await set_visibility(False)
+    assert (start := hass.states.get(START_ENTITY)) is not None
+    assert start.attributes["session_id"] == "current-id"
+    assert "started_by" not in start.attributes
+    assert (end := hass.states.get(REASON_ENTITY)) is not None
+    assert end.state == "stopped_by_card"
+    assert end.attributes["ended_at"] == ENDED.isoformat()
+    assert {"started_by", "stopped_by"}.isdisjoint(end.attributes)
 
 
 async def test_missing_reason_is_unknown(

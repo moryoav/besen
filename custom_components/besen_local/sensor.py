@@ -26,7 +26,7 @@ from homeassistant.helpers.typing import StateType
 
 from . import BesenConfigEntry
 from ._client.models import BesenData
-from .const import CONF_SHOW_SESSION_PARTICIPANTS, DEFAULT_SHOW_SESSION_PARTICIPANTS
+from .const import CONF_SHOW_SESSION_PARTICIPANTS
 from .coordinator import BesenCoordinator
 from .entity import BesenEntity
 
@@ -475,7 +475,7 @@ class BesenSensor(BesenEntity, SensorEntity):
 
         if (attributes_fn := self.entity_description.attributes_fn) is None:
             return None
-        show_participants = self.coordinator.config_entry.options.get(
-            CONF_SHOW_SESSION_PARTICIPANTS, DEFAULT_SHOW_SESSION_PARTICIPANTS
+        options = self.coordinator.config_entry.options
+        return attributes_fn(
+            self.coordinator.data, options.get(CONF_SHOW_SESSION_PARTICIPANTS) is True
         )
-        return attributes_fn(self.coordinator.data, show_participants)

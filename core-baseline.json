@@ -30,8 +30,8 @@
       "reason": "Verify saved charger identity and serialize setup, cancellation, cleanup and recovery across overlapping connection flows. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Verify replacement PINs via Bluetooth when the preferred LAN connection is unavailable. Import the bundled charger client. Use Home Assistant's configured time zone for the charger clock. Add a session participant option to setup, Configure and Reconfigure."
     },
     "const.py": {
-      "sha256": "ffc7111c7c9526d8ac96aa1bccebf324152a07de19b5df67b2d5d8a99438b0fe",
-      "reason": "Name the LAN transport and charger serial configuration fields. Register the separate Besen Local domain. Define the session participant option and its default."
+      "sha256": "0b97f91bca4555d11782875bbdd47420bfa5196c271982ce799dccc00a839040",
+      "reason": "Name the LAN transport and charger serial configuration fields. Register the separate Besen Local domain. Define the session participant option, off by default."
     },
     "coordinator.py": {
       "sha256": "716d010240df887497a772c9431e7d46b37f4a1beb3977e2250a1c791d5f8468",
@@ -66,8 +66,8 @@
       "sha256": "a332a2d1985f91eca3250eb3126f2a3f908e747770293ccfb70b690b84ce7b89"
     },
     "sensor.py": {
-      "reason": "Add the Active connection diagnostic sensor. Expose session metadata and the last stop reason with a per-charger option for participant attributes. Import the bundled charger client.",
-      "sha256": "ef7244b7e9438fd8f41f080c84ddea20a9b1864ee9ff1d42fbb2565d768ade7b"
+      "reason": "Add the Active connection diagnostic sensor. Expose session metadata and the last stop reason with participant attributes enabled only by an explicit per-charger opt-in. Import the bundled charger client.",
+      "sha256": "7bd8f2f05c550e7abe230f0ac5cfd009da851020bd1c88853dc8322ed0345f9e"
     },
     "services.py": {
       "reason": "Import the bundled charger client.",
@@ -78,8 +78,8 @@
       "sha256": "64de1a63bd77acd0fdcbb9a928770566795d3fe1e2b7acb8cd03af2b3c8315d5"
     },
     "strings.json": {
-      "sha256": "8e5ee31fa9685e77c57cd66a6e4f825ddd196897c4b0d08b08b2c2e505727e11",
-      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Translate the Active connection sensor states. Translate the session stop reason sensor and its states. Translate the session participant setting in setup and the charger settings."
+      "sha256": "05e417c1cff13df7ca3bce94607a2242d39b10cc338dbb841d1e4ce457b2bade",
+      "reason": "Describe manual LAN setup, verified transport switching and transport-neutral identity errors. Provision Wi-Fi over Bluetooth and verify LAN at a user-confirmed address. Translate the Active connection sensor states. Translate the session stop reason sensor and its states. Describe the session participant opt-in and who can read the exposed values."
     }
   },
   "development_additions": {
